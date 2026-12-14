@@ -798,3 +798,8 @@ table.scores tr.win td { color: var(--accent-warm); font-weight: 700; }
   }
   .tabletop.game .deal > .mytix .tkt { width: calc(50% - 4px); }
 }
+
+/* new-game screen on a short phone: the Challenge switch takes the room of two labels, so Start stays in view */
+@media (max-width: 899px) and (orientation: portrait) and (max-height: 720px) {
+  .panel:has(#p-start) > .sec:first-child, .panel:has(#p-start) > #p-strength { display: none; }
+}

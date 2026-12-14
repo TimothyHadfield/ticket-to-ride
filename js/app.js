@@ -5,7 +5,7 @@
   const T = window.TTR, G = window.TTRGraph, AI = window.TTRAI, O = window.TTROdds, B = window.Board;
   const FX = window.FX, SFX = window.TTRSfx; // sounds + animations (js/fx.js is the shared library, js/sfx.js maps game events to it)
   const TABLE = window.TABLE, TT = window.TTRTable; // the real-table kit (js/table.js, shared) + this game's board frame and cards
-  const VERSION = '1.20';
+  const VERSION = '1.21';
   const MAP_IDS = ['usa', 'europe', 'nordic', 'india', 'switzerland', 'germany'];
   const MAP_NAMES = { usa: 'USA', europe: 'Europe', nordic: 'Nordic Countries', india: 'India', switzerland: 'Switzerland', germany: 'Germany' };
   // Germany's passenger colours, as on the board
@@ -643,7 +643,29 @@
       Play.pump();
       if (!Play.net && !S.play && Play.netFlag()) Play.netRoom().then(r => r.resume()).then(ok => { if (!ok) Play.netEnd(); }).catch(() => Play.netEnd());
     },
+    // ---- the game log (shared kit js/profile.js): it follows the table; opens the record, or carries it on after a reload (repeats are ignored)
+    pf: () => (window.TTRProfile && window.Profile) || null,
+    slot: () => (S.play && S.play.online ? 'online' : 'g'),
+    chal: () => !!Play.pf() && !!S.play && Play.pf().isChallenge(Play.slot()),
+    logSync() {
+      const P = Play.pf(), R = window.TTRProfile, p = S.play; if (!P) return;
+      if (!Play.net && !Play.netFlag()) P.settle(false, 'online');
+      if (p && p.online) {
+        const s = p.state, code = Play.net && Play.net.snap && Play.net.snap.code; if (!code) return;
+        const cpu = Play.net.snap.seats.filter(x => x.kind === 'computer').map(() => (Play.net.snap.options || {}).level || 'medium');
+        if (s.phase !== 'over') P.begin({ slot: 'online', key: code, mode: 'online', players: s.players.length, seat: R.seatOf(s, p.me), variant: R.variant(s), opp: cpu });
+        else if (s.result && P.openGame('online')) { const w = s.result.tied || [s.result.winner], me = w.includes(p.me); P.recordResult({ mode: 'online', won: me && w.length === 1, draw: me && w.length > 1, log: Object.assign(R.details(s, p.me, Play.map), { slot: 'online' }) }); }
+        return;
+      }
+      if (!p || p.tutorial) { P.settle(false); return; }
+      if (p.recorded || p.state.phase === 'over') return;
+      const lv = p.state.players.filter((_, i) => i !== p.me).map(q => q.level);
+      P.begin({ key: p.id || 'saved', mode: 'computer', level: lv.reduce((a, b) => (LEVELS.indexOf(b) > LEVELS.indexOf(a) ? b : a)), players: lv.length + 1, seat: R.seatOf(p.state, p.me), variant: R.variant(p.state), opp: lv, daily: !!p.daily, challenge: p.fresh ? undefined : false });
+    },
+    // leaving a challenge game says what it costs first
+    async mayLeave() { const P = Play.pf(), o = P && P.openGame('g'); return !(o && o.c) || P.confirmQuit('g'); },
     render() {
+      Play.logSync();
       const panel = $('#v-play .panel'), map = Play.map;
       const p = S.play;
       if (Play.net && (!p || !p.online || (Play.net.snap && Play.net.snap.status === 'lobby'))) return Play.renderLobby(panel);
@@ -651,7 +673,7 @@
       const s = p.state, me = p.me;
       Play.finaleCheck(p);
       const ending = Play.ending(), res = s.result;
-      const study = S.settings.study && !p.online;
+      const chal = Play.chal(), study = S.settings.study && !p.online && !chal;
       if (study && !p.study) { p.study = true; save(); } // seeing the computers' cards: not a rated game
       const legal = T.legal(s, me);
       const myTurn = s.turn === me && s.phase === 'main';
@@ -675,6 +697,7 @@
       // odds for my tickets
       const pos = Play.pos(s, me);
       const odds = pl.tickets.length ? O.ticketChances(map, Object.assign(pos, { tickets: pl.tickets.map(i => pos.deckTickets[i]), myCards: T.handSize(pl.hand) })) : { tickets: [] };
+      if (chal) odds.tickets.forEach(x => { if (!x.done) { x.need = null; x.chance = null; } x.path = []; });
       Play.lastOdds = odds;
       const studyHTML = study ? s.players.map((q, i) => i === me ? '' : `<div class="small" style="margin-top:6px"><b style="color:${B.PLAYER[i]}">${esc(q.name)}</b> <span class="muted">${LEVEL_NAME[q.level] || ''}</span> · ${T.COLORS.concat('loco').filter(c => q.hand[c]).map(c => `<span class="pip" style="background:${B.COLOR[c]};vertical-align:middle"></span>${q.hand[c]}`).join(' ')}<br>${q.tickets.map(t => esc(ticketName(map, deck[t])) + ' ' + ticketPts(deck[t]) + (T.ticketOutcome(map, q.routes, deck[t]).ok ? ' ✓' : '')).join(' · ') || 'no tickets'}</div>`).join('') : '';
       const logLines = s.log.slice(-4).reverse().map(l => `<div>${esc(l.text)}</div>`).join('');
@@ -717,7 +740,7 @@
       const groups = T.COLORS.concat('loco').filter(c => pl.hand[c] > 0);
       Play.fan = TABLE.fan(mine.querySelector('.hand'), groups.map(c => TT.trainCard(c, 'held' + (pl.hand[c] > 2 ? ' p3' : pl.hand[c] > 1 ? ' p2' : ''), `title="${pl.hand[c]} ${c === 'loco' ? 'locomotive' : c}"`).replace('</div>', `<span class="idx">${pl.hand[c]}</span></div>`)), { pick: false, spread: 0.66, maxRot: 10, lift: 0, minHeight: 40 });
       const notes = `
-        <div class="small muted">${Play.unseenHTML(s, me)} <button class="q" data-help="unseen" aria-label="About unseen cards">?</button></div>
+        ${chal ? '' : `<div class="small muted">${Play.unseenHTML(s, me)} <button class="q" data-help="unseen" aria-label="About unseen cards">?</button></div>`}
         ${s.pax ? `<div class="sec">Passengers</div>${s.players.map((q, i) => `<div class="small pax-row"><b style="color:${fxColors[i]}">${esc(q.name)}</b>${map.passengers.colors.map(c => `${paxPip(c)}${q.pax[c]}`).join(' ')}</div>`).join('')}<p class="note">Each colour: most 20, second 10.</p>`
           : `<div class="small muted" style="margin-top:4px">Longest: ${s.players.map((q, i) => `<b style="color:${fxColors[i]}">${G.longestTrail(map, q.routes).len}</b>`).join(' · ')} <button class="q" data-help="longest" aria-label="About longest route">?</button></div>`}
         ${study ? `<div class="sec">Study: computers' hands</div>${studyHTML}` : ''}
@@ -728,7 +751,7 @@
           ${stuck ? '<button class="btn small primary" id="p-pass">Pass</button>' : ''}
           ${Play.replay ? `<span class="rp-ctl"><button class="btn small" id="p-rback" aria-label="Previous route" ${Play.replay.i > 0 ? '' : 'disabled'}>‹</button><button class="btn small" id="p-rpause" aria-label="${Play.replay.paused ? 'Play the replay' : 'Pause the replay'}">${Play.replay.paused ? 'Play' : 'Pause'}</button><button class="btn small" id="p-rnext" aria-label="Next route" ${Play.replay.i < p.claims.length ? '' : 'disabled'}>›</button></span><button class="btn small primary" id="p-rstop">Stop</button>` : ''}
           ${Play.canUndo() ? '<button class="btn small" id="p-undo" aria-label="Undo my last move">Undo</button>' : ''}
-          ${s.phase === 'main' && myTurn ? '<button class="btn small" id="p-hint">Hint</button>' : ''}
+          ${chal ? Play.pf().markHTML(Play.slot()) : s.phase === 'main' && myTurn ? '<button class="btn small" id="p-hint">Hint</button>' : ''}
           ${s.phase === 'over' && !Play.replay && !ending ? (p.claims && p.claims.length ? '<button class="btn small" id="p-replay">Replay</button>' : '') + '<button class="btn small primary" id="p-score">Scores</button>' : ''}
           ${Play.replay ? '' : '<button class="btn small notes-btn" id="p-notes" aria-label="Notes: unseen cards, longest, log">Notes</button>'}</div>
         <div class="notes">${notes}</div>`;
@@ -741,7 +764,7 @@
       // events
       const newGame = () => { if (S.play && S.play.online) Play.confirmLeave(); else if (S.play && S.play.state.phase !== 'over') { Play.confirmNew(); } else { S.play = null; save(); Play.render(); } };
       view.querySelectorAll('[data-face]').forEach(b => b.onclick = () => Play.act({ type: 'draw', from: +b.dataset.face }));
-      view.querySelectorAll('.rivals [data-seat]').forEach(b => b.onclick = () => Play.guess(+b.dataset.seat));
+      view.querySelectorAll('.rivals [data-seat]').forEach(b => b.onclick = () => { if (!Play.chal()) Play.guess(+b.dataset.seat); });
       const on = (id, f) => { const e = view.querySelector(id); if (e) e.onclick = f; };
       on('#p-deck', () => Play.act({ type: 'draw', from: 'deck' }));
       on('#p-tix', () => T.rules(s).draw.mix ? Play.mixSheet(false) : Play.act({ type: 'drawTickets' }));
@@ -864,6 +887,8 @@
       };
     },
     confirmNew() {
+      const P = Play.pf(), o = P && P.openGame('g');
+      if (o && o.c) return P.confirmQuit('g').then(y => { if (y) { closeSheet(true); Play.abandonGame(); Play.gen++; S.play = null; save(); Play.render(); } });
       const p = S.play, counts = !!(window.Profile && p && !p.online && !p.recorded && !p.tutorial && (p.moved || p.daily));
       const sh = openSheet(`<h2>Leave this game?</h2><p class="note">It can't be resumed${counts ? ' and counts as a loss' : ''}.</p><div class="acts"><button class="btn" data-x>Keep playing</button><button class="btn primary" data-ok>New game</button></div>`);
       sh.querySelector('[data-x]').onclick = () => closeSheet();
@@ -893,6 +918,7 @@
         <div class="row"><span class="seg" role="group">${Array.from({ length: maxOpp }, (_, i) => i + 1).map(n => `<button type="button" data-opp="${n}" aria-pressed="${n === k}">${n}</button>`).join('')}</span></div>
         <div class="tlist" style="margin-top:8px">${Array.from({ length: k }, (_, i) => `<div class="row"><i style="width:14px;height:14px;border-radius:4px;background:${B.PLAYER[i + 1]};flex:none"></i><span class="grow">${PNAME[i + 1]}</span><span class="seg" role="group">${LEVELS.map(l => `<button type="button" data-lv="${i}" data-l="${l}" aria-pressed="${levels[i] === l}">${LEVEL_NAME[l]}</button>`).join('')}</span></div>`).join('')}</div>
         <div id="p-strength"></div>
+        ${Play.pf() ? Play.pf().challengeHTML() : ''}
         <div class="row" style="margin-top:12px"><button class="btn primary grow" id="p-start">Start</button><button class="btn" id="p-online">Online</button></div>
         ${window.COACH ? '<div class="row" style="margin-top:8px"><button class="btn small" id="p-learn">Guided first game</button><button class="btn small" id="p-rules">Rules</button></div>' : ''}`;
       Play.board.render({});
@@ -913,7 +939,7 @@
       panel.querySelector('#p-start').onclick = () => {
         const seats = [{ name: 'You', kind: 'human' }].concat(Array.from({ length: k }, (_, i) => ({ name: PNAME[i + 1], kind: 'cpu', level: levels[i] })));
         const state = T.newGame(map, { seed: (Math.random() * 2 ** 31) >>> 0, deckId: Play.setupDeck || map.ticketDecks[0].id, seats, options: houseRules() });
-        S.play = { me: 0, state };
+        S.play = { me: 0, state, id: Date.now(), fresh: true };
         Play.gen++; Play.hint = null; Play.sel = null; Play.stationMode = false;
         save(); Play.board.toAuto(); Play.render(); FX.play('shuffle'); Play.pump();
       };
@@ -960,7 +986,7 @@
     // are taken back too. The deck order is part of the game, so a redrawn card is the same card. Undo or Hint
     // makes the game count as "with help" in My stats (not rated).
     undoStack: [],
-    canUndo() { const p = S.play; return !!(p && !p.online && !Play.replay && p.state.phase !== 'over' && Play.undoOwner === p && Play.undoStack.length); },
+    canUndo() { const p = S.play; return !!(p && !Play.chal() && !p.online && !Play.replay && p.state.phase !== 'over' && Play.undoOwner === p && Play.undoStack.length); },
     undo() {
       const p = S.play; if (!Play.canUndo()) return;
       const u = Play.undoStack.pop();
@@ -979,6 +1005,7 @@
       const r = window.TTRProfile.result(s, p.me, { helped, daily: !!p.daily, map: Play.map && Play.map.id === s.mapId ? Play.map : null });
       if (r.won) { S.mapWins[s.mapId] = (S.mapWins[s.mapId] || 0) + 1; }
       save();
+      r.log = window.TTRProfile.details(s, p.me, Play.map && Play.map.id === s.mapId ? Play.map : null);
       Profile.recordResult(p.daily ? Object.assign(r, { date: p.daily }) : r);
     },
     // Daily game: the same map, deck and deal for everyone today, against one Hard computer
@@ -988,13 +1015,14 @@
       if (S.play && S.play.daily === day && S.play.state.phase !== 'over') { Profile.closePanel(); showTab('play', true); return toast('Your Daily game is on the table'); }
       if (Profile.daily.played(day)) return Profile.openPanel({ tab: 'daily' });
       if (S.play && S.play.online) { Profile.closePanel(); return toast('Leave the online room first'); }
-      Play.abandonGame();
       Profile.closePanel();
+      if (!(await Play.mayLeave())) return;
+      Play.abandonGame();
       const d = window.TTRProfile.dailyGame(Profile.daily.seed(day));
       const map = await getMap(d.mapId);
       const seats = [{ name: 'You', kind: 'human' }].concat(d.levels.map((l, i) => ({ name: PNAME[i + 1], kind: 'cpu', level: l })));
       Play.gen++;
-      S.play = { me: 0, daily: day, state: T.newGame(map, { seed: d.seed, deckId: map.ticketDecks[0].id, seats, options: {} }) };
+      S.play = { me: 0, daily: day, id: Date.now(), fresh: true, state: T.newGame(map, { seed: d.seed, deckId: map.ticketDecks[0].id, seats, options: {} }) };
       Play.hint = null; Play.sel = null; Play.stationMode = false;
       save();
       if (S.tab !== 'play') showTab('play', true); else await Play.show();
@@ -1007,6 +1035,7 @@
       if (!window.COACH || !Play.tour) return;
       COACH.closeOffer(); closeSheet(true);
       if (S.play && S.play.online) return toast('Leave the online room first');
+      if (!(await Play.mayLeave())) return;
       Play.abandonGame();
       const g = window.TTRTutorial.GAME, map = await getMap(g.mapId);
       const seats = [{ name: 'You', kind: 'human' }].concat(g.levels.map((l, i) => ({ name: PNAME[i + 1], kind: 'cpu', level: l })));
@@ -1026,12 +1055,12 @@
     abandonGame() {
       const p = S.play;
       if (!window.Profile || !p || p.online || p.recorded || p.tutorial || p.state.phase === 'over') return;
-      if (!p.moved && !p.daily) return;
+      if (!p.moved && !p.daily) { Profile.abandon(); return; }
       p.recorded = true;
       const s = p.state, helped = !!(p.helped || p.study);
       const levels = s.players.filter((_, i) => i !== p.me).map(q => q.level).filter(l => LEVELS.includes(l));
       const level = levels.length ? levels.reduce((a, b) => (LEVELS.indexOf(b) > LEVELS.indexOf(a) ? b : a)) : null; // the strongest computer at the table
-      const r = { mode: helped ? 'help' : 'computer', level: helped ? null : level, won: false, daily: !!p.daily, extra: { map: s.mapId, players: s.players.length, quit: true } };
+      const r = { mode: helped ? 'help' : 'computer', level: helped ? null : level, won: false, daily: !!p.daily, extra: { map: s.mapId, players: s.players.length, quit: true }, log: Object.assign(window.TTRProfile.details(s, p.me, Play.map && Play.map.id === s.mapId ? Play.map : null), { abort: true }) };
       save();
       Profile.recordResult(p.daily ? Object.assign(r, { date: p.daily }) : r);
       toast((p.daily ? 'Daily game' : 'Game') + ' left: counted as a loss');
@@ -1198,14 +1227,16 @@
       const pos = Object.assign(Play.pos(s, me), { myCards: T.handSize(pl.hand) });
       pos.tickets = pl.tickets.map(i => pos.deckTickets[i]);
       const adv = O.keepAdvice(map, pos, drawn.map(i => pos.deckTickets[i]), min);
-      let keep = S.settings.study || Play.wantHint ? adv.best.map(k => drawn[k]) : [];
-      const sh = openSheet(`<h2>Choose tickets <button class="q" data-help="keep" aria-label="About keep or toss">?</button></h2>
-        <p class="note">Keep at least ${min}. Numbers: trains more, chance, value.</p>
+      const chal = Play.chal();
+      let keep = !chal && (S.settings.study || Play.wantHint) ? adv.best.map(k => drawn[k]) : [];
+      const sh = openSheet(`<h2>Choose tickets${chal ? '' : ' <button class="q" data-help="keep" aria-label="About keep or toss">?</button>'}</h2>
+        <p class="note">Keep at least ${min}.${chal ? '' : ' Numbers: trains more, chance, value.'}</p>
         <div class="tlist" id="pk" style="margin-top:8px"></div>
-        <div class="acts"><button class="btn" data-best>Best set</button><button class="btn primary" data-ok>Keep</button></div>`, null);
+        <div class="acts">${chal ? '' : '<button class="btn" data-best>Best set</button>'}<button class="btn primary" data-ok>Keep</button></div>`, null);
       sh.dataset.modal = '1'; sh.dataset.kind = 'tickets';
       const draw = () => {
         sh.querySelector('#pk').innerHTML = adv.rows.map((r, k) => {
+          if (chal) return ticketRow(map, r.t, {}, `data-i="${drawn[k]}" aria-pressed="${keep.includes(drawn[k])}"`).replace('class="ticket', 'class="ticket pick');
           const ev = Math.round(r.ev);
           return ticketRow(map, r.t, { done: r.done, need: r.extra, chance: r.chance }, `data-i="${drawn[k]}" aria-pressed="${keep.includes(drawn[k])}"`).replace('class="ticket', 'class="ticket pick').replace('</span><span class="info">', `</span><span class="info"><span style="color:${ev >= 0 ? 'var(--good)' : 'var(--bad)'}">${ev >= 0 ? '+' : ''}${ev} pts</span>`).replace('to go', 'more');
         }).join('');
@@ -1213,7 +1244,7 @@
         sh.querySelector('[data-ok]').textContent = 'Keep ' + (keep.length || '');
       };
       sh.querySelector('#pk').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i; keep = keep.includes(i) ? keep.filter(x => x !== i) : keep.concat(i); draw(); };
-      sh.querySelector('[data-best]').onclick = () => { keep = adv.best.map(k => drawn[k]); draw(); };
+      if (!chal) sh.querySelector('[data-best]').onclick = () => { keep = adv.best.map(k => drawn[k]); draw(); };
       sh.querySelector('[data-ok]').onclick = () => { closeSheet(true); Play.act({ type: 'keepTickets', keep }); };
       draw();
     },
@@ -1232,6 +1263,7 @@
       sh.querySelector('[data-yes]').onclick = () => { closeSheet(true); Play.act({ type: 'tunnelPay', pay: true, extraLocos: t.extra - useColor }); };
     },
     showHint() {
+      if (Play.chal()) return;
       const p = S.play, s = p.state, me = p.me;
       const v = p.online ? p.view : T.view(s, me);
       const a = AI.choose(v, me, 'hard');
@@ -1258,7 +1290,8 @@
     async onSnap(snap) {
       const net = Play.net; if (!net) return;
       net.snap = snap;
-      if (snap.status === 'closed' || snap.status === 'left' || snap.status === 'none') return Play.netEnd(snap.status === 'closed' ? 'The room was closed' : null);
+      if (snap.status === 'closed' || snap.status === 'left' || snap.status === 'none') { if (snap.status === 'closed' && Play.pf()) Play.pf().cancel('online'); // the host ended it: not your loss
+        return Play.netEnd(snap.status === 'closed' ? 'The room was closed' : null); }
       const mapId = snap.options && snap.options.mapId;
       if (mapId && (!Play.map || Play.map.id !== mapId)) {
         const map = await getMap(mapId);
@@ -1299,6 +1332,8 @@
       Play.netEnd();
     },
     confirmLeave() {
+      const P = Play.pf(), o = P && P.openGame('online');
+      if (o && o.c) return P.confirmQuit('online').then(y => { if (y) { closeSheet(true); Play.netLeave(); } });
       const sh = openSheet(`<h2>Leave the room?</h2><p class="note">${Play.net && Play.net.snap && Play.net.snap.isHost ? 'Another player takes over as host, or the room closes.' : 'A computer takes your seat.'}</p><div class="acts"><button class="btn" data-x>Stay</button><button class="btn primary" data-ok>Leave</button></div>`);
       sh.querySelector('[data-x]').onclick = () => closeSheet();
       sh.querySelector('[data-ok]').onclick = () => { closeSheet(true); Play.netLeave(); };
@@ -1339,6 +1374,7 @@
     onlineSheet() {
       const sh = openSheet(`<h2>Online</h2>
         <p class="note">Play ${esc(Play.map.name)} with friends on their own phones. Seats can be friends or computers.</p>
+        ${Play.pf() ? Play.pf().challengeHTML() : ''}
         <div class="acts"><button class="btn" data-x>Cancel</button><button class="btn" data-join>Join</button><button class="btn primary" data-host>Create room</button></div>`);
       sh.querySelector('[data-x]').onclick = () => closeSheet();
       sh.querySelector('[data-join]').onclick = () => Play.joinSheet();
@@ -1634,7 +1670,7 @@
     const paintMe = () => { $('#me-btn').innerHTML = Profile.avatarSVG(Profile.avatar, 26) + '<span>My stats</span>'; };
     Profile.init({
       game: 'ticket-to-ride', levels: window.TTRProfile.LEVELS, achievements: window.TTRProfile.achievements(() => S.mapWins),
-      modes: { help: { name: 'Computers, with help' }, online: { hide: true } },
+      modes: { help: { name: 'Computers, with help' }, online: { name: 'Online' } }, log: window.TTRProfile.LOG,
       daily: { title: 'Daily game', onPlay: () => Play.startDaily() },
       onChange: what => { if (what === 'me' || what === 'import') paintMe(); },
     });

@@ -56,6 +56,20 @@
     return { mode, level: mode === 'computer' ? level : null, won: iWon && tied.length === 1, draw: iWon && tied.length > 1, score: row.total, daily: !!opts.daily, extra };
   }
 
-  const api = { LEVELS, achievements, MAPS, dailyGame, result };
+  // Names for the Stats tab (the game log, kit 2.0)
+  const LOG = { scoreName: 'Points', othersName: 'Best opponent', roundsName: 'Turns', note: 'No undo, hints or odds. Quitting is a loss.',
+    x: { done: { name: 'Tickets finished', dp: 1 }, fail: { name: 'Tickets failed', dp: 1 }, tp: { name: 'Points from tickets' }, rp: { name: 'Points from routes' }, lng: { name: 'Got longest route', pct: true }, big: { name: 'Routes of 5+', dp: 1 }, left: { name: 'Trains left' } } };
+  const NAMES = { usa: 'USA', europe: 'Europe', nordic: 'Nordic', india: 'India', switzerland: 'Switzerland', germany: 'Germany' };
+  const variant = s => NAMES[s.mapId] || s.mapId;
+  const seatOf = (s, me) => (s.firstPlayer == null ? null : (me - s.firstPlayer + s.players.length) % s.players.length + 1);
+  // One game's numbers (state = local or online, finished or left early)
+  function details(s, me, map) {
+    const n = s.players.length, rows = s.result && s.result.rows, r = rows && rows[me], p = s.players[me];
+    return { score: r ? r.total : null, others: rows ? rows.filter((_, i) => i !== me).map(q => q.total) : null, rounds: s.turnNo ? Math.ceil(s.turnNo / n) : null, players: n, seat: seatOf(s, me), variant: variant(s),
+      x: { done: r ? r.done : null, fail: r ? r.tickets.length - r.done : null, tp: r ? r.ticketPts : null, rp: r ? r.routePts : null, lng: r && s.result.rows.some(q => q.longestPts > 0) ? (r.longestPts > 0 ? 1 : 0) : null,
+        big: map ? p.routes.filter(id => { const x = map.routes.find(q => q.id === id); return x && x.len >= 5; }).length : null, left: p.trains } };
+  }
+
+  const api = { LOG, variant, seatOf, details, LEVELS, achievements, MAPS, dailyGame, result };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TTRProfile = api;
 })(typeof window !== 'undefined' ? window : globalThis);
