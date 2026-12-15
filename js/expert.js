@@ -17,7 +17,7 @@
   const { COLORS, LOCO } = T;
   const VERSION = 'v1.0';
   const STYLES = ['neutral', 'blocker', 'long'];
-  const DEFAULT = Object.freeze({ budget: 48, slip: 0, style: 'neutral', maxMs: 0, lead: 0.02, z: 2, sigma: 12, beta: 6, base: 'hoard', hoard: 22, model: 1, depth: 0, temp: 12, leaf: 'hand', net: '' });
+  const DEFAULT = Object.freeze({ budget: 48, slip: 0, style: 'neutral', maxMs: 0, lead: 0.02, z: 2, sigma: 12, beta: 6, base: 'hoard', hoard: 22, model: 1, depth: 0, temp: 12, leaf: 'hand', net: '', screen: 0, verify: 24, gap: 0, top: 1 });
   const HOARDER = Object.freeze({ base: 'hoard', hoard: 22 }); // how a rival that looks like a hoarder is played out
   // maps where the default budget would break the speed limit (p95 <= 1.5 s, WebKit 393 px): their own gated budget.
   // Used only when the knobs don't name a budget (the page); arena tables always name theirs.
@@ -48,12 +48,17 @@
       else if (/^d\d+$/.test(part)) o.depth = +part.slice(1);
       else if (/^q[\d.]+$/.test(part)) o.temp = +part.slice(1);
       else if (/^v(hand|net|mix)$/.test(part)) o.leaf = part.slice(1);
+      else if (/^c\d+$/.test(part)) o.screen = +part.slice(1);
+      else if (/^f\d+$/.test(part)) o.verify = +part.slice(1);
+      else if (/^e-?[\d.]+$/.test(part)) o.gap = +part.slice(1);
+      else if (/^p\d+$/.test(part)) o.top = +part.slice(1);
       else if (/^w[\w-]+$/.test(part)) o.net = part.slice(1);
       else if (STYLES.includes(part)) o.style = part;
     }
     return o;
   }
-  const tagOf = o => 'expert@' + VERSION + '/b' + o.budget + '/s' + o.slip + '/' + o.style + (o.lead !== DEFAULT.lead ? '/l' + o.lead : '') + (o.beta !== DEFAULT.beta ? '/k' + o.beta : '') + (o.z !== DEFAULT.z ? '/z' + o.z : '') + (o.sigma !== DEFAULT.sigma ? '/g' + o.sigma : '') + (o.base === 'hard' ? '/hard' : o.hoard !== DEFAULT.hoard ? '/h' + o.hoard : '') + (o.model !== DEFAULT.model ? '/m' + o.model : '') + (o.depth ? '/d' + o.depth : '') + (o.depth && o.temp !== DEFAULT.temp ? '/q' + o.temp : '') + (o.depth && o.leaf !== DEFAULT.leaf ? '/v' + o.leaf : '') + (o.depth && o.net ? '/w' + o.net : '');
+  const tagOf = o => 'expert@' + VERSION + '/b' + o.budget + '/s' + o.slip + '/' + o.style + (o.lead !== DEFAULT.lead ? '/l' + o.lead : '') + (o.beta !== DEFAULT.beta ? '/k' + o.beta : '') + (o.z !== DEFAULT.z ? '/z' + o.z : '') + (o.sigma !== DEFAULT.sigma ? '/g' + o.sigma : '') + (o.base === 'hard' ? '/hard' : o.hoard !== DEFAULT.hoard ? '/h' + o.hoard : '') + (o.model !== DEFAULT.model ? '/m' + o.model : '') + (o.depth ? '/d' + o.depth : '') + (o.depth && o.temp !== DEFAULT.temp ? '/q' + o.temp : '') + (o.depth && o.leaf !== DEFAULT.leaf ? '/v' + o.leaf : '') + (o.depth && o.net ? '/w' + o.net : '') +
+    (o.screen ? '/c' + o.screen + '/f' + o.verify + '/e' + o.gap + '/p' + o.top + (o.depth ? '' : '/d20') + (o.leaf !== DEFAULT.leaf && !o.depth ? '/v' + o.leaf : '') : '');
 
   const INPLACE = Object.freeze({ inPlace: true }); // playouts change their own throwaway copy of a world
   function seatToMove(s) { return s.phase === 'setup' ? s.players.findIndex(p => p.pending) : s.turn; }
@@ -310,6 +315,7 @@
     const worlds = [];
     const world = i => { while (worlds.length <= i) worlds.push(I.sampleWorld(v, seat, P, rnd)); return worlds[i]; };
     const C = cands.map((a, i) => ({ a, i, n: 0, win: 0, val: 0, margin: 0, res: [], dead: false }));
+    if (o.screen) return screenThenVerify(o, v, seat, h, C, world, pol, stats, t0, rand);
     let alive = C.slice();
     const rounds = Math.max(1, Math.ceil(Math.log2(C.length)));
     const perRound = Math.floor(o.budget / rounds);
@@ -357,6 +363,54 @@
     const a = Object.assign({}, pick.a);
     stats.pick = pick.i; stats.value = +(pick.val / pick.n).toFixed(3); stats.hardValue = +(hx.val / hx.n).toFixed(3); stats.winRate = +(pick.win / pick.n).toFixed(3);
     return a;
+  }
+  // Screen, then verify (phase 2, knobs c<k>/f<F>/e<gap>/t<top>): every candidate gets k cheap playouts cut short
+  // after `depth` decisions and scored by the evaluator; the best `top` challengers whose screened value is within
+  // `gap` of the base move (or above it) then meet the base move in F full playouts each on fresh worlds (no
+  // selection bias), and the usual paired-lead rule decides. Nothing close after screening: the base move, at once.
+  // The evaluator only chooses what to verify; every deviation is still decided by full games.
+  function screenThenVerify(o, v, seat, h, C, world, pol, stats, t0, rand) {
+    const deadline = o.maxMs ? t0 + o.maxMs : Infinity;
+    const so = Object.assign({}, o, { depth: o.depth || 20 }), fo = Object.assign({}, o, { depth: 0 });
+    const one = (x, wi, opts, into) => {
+      let s;
+      try { s = T.apply(world(wi), x.a); } catch (e) { x.dead = true; return false; }
+      s.log.length = 0;
+      const r = playout(s, seat, pol, opts);
+      into.push(valueOf(r, o.sigma)); stats.playouts++; stats.steps += r.steps;
+      if (!r.leaf) { x.n++; x.win += r.win; x.margin += r.margin; }
+      return true;
+    };
+    const k = o.screen;
+    for (const x of C) { x.scr = []; for (let i = 0; i < k && !x.dead; i++) { if (now() > deadline) break; one(x, i, so, x.scr); } }
+    const mean = a => (a.length ? a.reduce((p, q) => p + q, 0) / a.length : -1);
+    const hx = C[0];
+    stats.screen = C.map(x => +mean(x.scr).toFixed(3));
+    const base = mean(hx.scr);
+    const ch = C.slice(1).filter(x => !x.dead && x.scr.length === hx.scr.length && mean(x.scr) >= base - o.gap)
+      .sort((x, y) => mean(y.scr) - mean(x.scr)).slice(0, o.top);
+    if (!ch.length || hx.dead) { stats.ms = now() - t0; lastStats = stats; return h; }
+    // verify on worlds k .. k + F - 1
+    const F = o.verify;
+    hx.res = []; for (const x of ch) x.res = [];
+    for (let i = 0; i < F; i++) {
+      if (now() > deadline) break;
+      if (!one(hx, k + i, fo, hx.res)) break;
+      for (const x of ch) if (!x.dead && x.res.length === i) one(x, k + i, fo, x.res);
+    }
+    let pick = hx, best = 0;
+    for (const x of ch) {
+      const m = Math.min(x.res.length, hx.res.length);
+      if (x.dead || m < 4) continue;
+      let d = 0, d2 = 0;
+      for (let i = 0; i < m; i++) { const e = x.res[i] - hx.res[i]; d += e; d2 += e * e; }
+      const mu = d / m, sd = Math.sqrt(Math.max(0, d2 / m - mu * mu) * m / (m - 1));
+      const zs = sd > 0 ? mu / (sd / Math.sqrt(m)) : (mu > 0 ? Infinity : 0);
+      if (mu >= o.lead && zs >= o.z && mu > best) { best = mu; pick = x; }
+    }
+    stats.ms = now() - t0; lastStats = stats;
+    stats.pick = pick.i; stats.value = +mean(pick.res).toFixed(3); stats.hardValue = +mean(hx.res).toFixed(3); stats.winRate = pick.n ? +(pick.win / pick.n).toFixed(3) : 0;
+    return Object.assign({}, pick.a);
   }
   // a playout's worth: the win chance its final margin implies, 1 / (1 + e^(-margin / sigma)) (sigma 0 = win/tie/loss
   // only). A shared win (equal after every tie-break) is worth the share. Margin = my total - best rival's total.
