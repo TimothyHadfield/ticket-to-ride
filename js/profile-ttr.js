@@ -4,12 +4,16 @@
   'use strict';
   // Elo of each level from the measured 2-player games (data/strength.json, USA, 1000 games a pairing,
   // 2026-10-27): Medium beats Easy 75% (+191), Hard beats Medium 69% (+139). Easy anchored at 1200, rounded.
+  // Expert (2026-12-15): from its gate vs frozen Hard, USA 2p (docs/expert-computer-plan.md, Phase 1 results):
+  // Expert beats Hard 74.1% over 4,000 games (+183), rounded.
+  const EXPERT_RATING = 1550 + 180;
   const LEVELS = [
     { id: 'easy', name: 'Easy', rating: 1200 },
     { id: 'medium', name: 'Medium', rating: 1400 },
     { id: 'hard', name: 'Hard', rating: 1550 },
+    { id: 'expert', name: 'Expert', rating: EXPERT_RATING },
   ];
-  const RANK = { easy: 0, medium: 1, hard: 2 };
+  const RANK = { easy: 0, medium: 1, hard: 2, expert: 3 };
   const MAPS = ['usa', 'europe', 'nordic', 'india', 'switzerland'];
   const won = c => !!(c.last && c.last.won);
   const ex = c => (c.last && c.last.extra) || {};
@@ -17,7 +21,7 @@
   const achievements = mapWins => [
     { id: 'first', title: 'First win', desc: 'Win a game', test: c => c.stats.wins >= 1 },
     { id: 'medium', title: 'Getting good', desc: 'Beat Medium', test: c => won(c) && RANK[c.last.level] >= 1 },
-    { id: 'hard', title: 'Station master', desc: 'Beat Hard', test: c => won(c) && c.last.level === 'hard' },
+    { id: 'hard', title: 'Station master', desc: 'Beat Hard', test: c => won(c) && RANK[c.last.level] >= 2 },
     { id: 'crowd', title: 'Full table', desc: 'Win against 4 computers', test: c => won(c) && ex(c).players >= 5 },
     { id: 'tickets', title: 'Frequent traveller', desc: 'Finish 6 tickets in one game', test: c => ex(c).done >= 6 },
     { id: 'clean', title: 'Right on time', desc: 'Finish every ticket (3 or more)', test: c => ex(c).done >= 3 && ex(c).failed === 0 },
@@ -67,7 +71,14 @@
     const n = s.players.length, rows = s.result && s.result.rows, r = rows && rows[me], p = s.players[me];
     return { score: r ? r.total : null, others: rows ? rows.filter((_, i) => i !== me).map(q => q.total) : null, rounds: s.turnNo ? Math.ceil(s.turnNo / n) : null, players: n, seat: seatOf(s, me), variant: variant(s),
       x: { done: r ? r.done : null, fail: r ? r.tickets.length - r.done : null, tp: r ? r.ticketPts : null, rp: r ? r.routePts : null, lng: r && s.result.rows.some(q => q.longestPts > 0) ? (r.longestPts > 0 ? 1 : 0) : null,
-        big: map ? p.routes.filter(id => { const x = map.routes.find(q => q.id === id); return x && x.len >= 5; }).length : null, left: p.trains } };
+        big: map ? p.routes.filter(id => { const x = map.routes.find(q => q.id === id); return x && x.len >= 5; }).length : null, left: p.trains, bt: buildTags(s) } };
+  }
+  // which build each computer seat ran (plan, Tracking 1), e.g. "hard@1.22,expert@v1.0/b16/s0/neutral";
+  // kept in the game record only (no Stats row shows it)
+  function buildTags(s) {
+    const X = root.TTRExpert;
+    const tags = s.players.filter(p => p.kind === 'cpu' && p.level).map(p => (p.level === 'expert' && X ? X.tag() : p.level + '@' + (root.TTR_VERSION || 'site')));
+    return tags.length ? tags.join(',') : null;
   }
 
   const api = { LOG, variant, seatOf, details, LEVELS, achievements, MAPS, dailyGame, result };

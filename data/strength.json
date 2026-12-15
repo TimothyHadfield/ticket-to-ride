@@ -72,6 +72,22 @@
           "hard": 113.9
         },
         "avgTurns": 145.3
+      },
+      "hard-expert": {
+        "players": 2,
+        "games": 4000,
+        "winPct": {
+          "hard": 25.9,
+          "expert": 74.1
+        },
+        "avgScore": {
+          "hard": 103.4,
+          "expert": 127.5
+        },
+        "build": "expert@v1.0/b16/s0/neutral",
+        "seed": 1101,
+        "date": "2026-12-15",
+        "source": "docs/strength/2026-12-15-gate-*.json"
       }
     },
     "europe": {
@@ -143,6 +159,22 @@
           "hard": 115.1
         },
         "avgTurns": 155.7
+      },
+      "hard-expert": {
+        "players": 2,
+        "games": 1000,
+        "winPct": {
+          "hard": 35.2,
+          "expert": 64.8
+        },
+        "avgScore": {
+          "hard": 113.8,
+          "expert": 123.4
+        },
+        "build": "expert@v1.0/b16/s0/neutral",
+        "seed": 1701,
+        "date": "2026-12-15",
+        "source": "docs/strength/2026-12-15-gate-*.json"
       }
     },
     "nordic": {
@@ -199,6 +231,22 @@
           "hard": 100.4
         },
         "avgTurns": 113.7
+      },
+      "hard-expert": {
+        "players": 2,
+        "games": 1000,
+        "winPct": {
+          "hard": 35.8,
+          "expert": 64.2
+        },
+        "avgScore": {
+          "hard": 93.8,
+          "expert": 107.2
+        },
+        "build": "expert@v1.0/b16/s0/neutral",
+        "seed": 1704,
+        "date": "2026-12-15",
+        "source": "docs/strength/2026-12-15-gate-*.json"
       }
     },
     "india": {
@@ -255,6 +303,22 @@
           "hard": 111.4
         },
         "avgTurns": 123.6
+      },
+      "hard-expert": {
+        "players": 2,
+        "games": 1000,
+        "winPct": {
+          "hard": 29.1,
+          "expert": 70.9
+        },
+        "avgScore": {
+          "hard": 108.7,
+          "expert": 123.1
+        },
+        "build": "expert@v1.0/b16/s0/neutral",
+        "seed": 1705,
+        "date": "2026-12-15",
+        "source": "docs/strength/2026-12-15-gate-*.json"
       }
     },
     "switzerland": {
@@ -311,6 +375,22 @@
           "hard": 93.7
         },
         "avgTurns": 119
+      },
+      "hard-expert": {
+        "players": 2,
+        "games": 1000,
+        "winPct": {
+          "hard": 31.4,
+          "expert": 68.6
+        },
+        "avgScore": {
+          "hard": 89.5,
+          "expert": 105.5
+        },
+        "build": "expert@v1.0/b16/s0/neutral",
+        "seed": 1703,
+        "date": "2026-12-15",
+        "source": "docs/strength/2026-12-15-gate-*.json"
       }
     },
     "germany": {
@@ -367,6 +447,22 @@
           "hard": 200.2
         },
         "avgTurns": 113.2
+      },
+      "hard-expert": {
+        "players": 2,
+        "games": 1000,
+        "winPct": {
+          "hard": 42.5,
+          "expert": 57.5
+        },
+        "avgScore": {
+          "hard": 210.7,
+          "expert": 224.2
+        },
+        "build": "expert@v1.0/b16/s0/neutral",
+        "seed": 1702,
+        "date": "2026-12-15",
+        "source": "docs/strength/2026-12-15-gate-*.json"
       }
     }
   },
@@ -375,5 +471,6 @@
     "seconds": 84.8,
     "gamesPerSecond": 47.2,
     "threads": 11
-  }
+  },
+  "expertNote": "hard-expert rows: Expert v1 gate games vs frozen Hard (GitHub Actions, gate seeds), docs/expert-computer-plan.md Phase 1 results."
 }

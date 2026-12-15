@@ -1,0 +1,128 @@
+{
+ "kind": "ttr-arena-merged",
+ "version": 1,
+ "commit": "ddd9fe3",
+ "date": "2026-12-15T12:47:43.043Z",
+ "map": "usa",
+ "deck": null,
+ "table": [
+  "js/expert.js:expert:b48",
+  "tests/baseline-ai.js:hard"
+ ],
+ "tags": [
+  "expert@v1.0/b48/s0/neutral",
+  "hard@2026-12-frozen"
+ ],
+ "players": 2,
+ "options": {},
+ "seed": 7,
+ "games": 1000,
+ "gameRanges": [
+  [
+   0,
+   500
+  ],
+  [
+   500,
+   1000
+  ]
+ ],
+ "deals": [
+  700021,
+  700520
+ ],
+ "jobs": 2,
+ "procsPerJob": [
+  4
+ ],
+ "cpuSeconds": 8854,
+ "slowestJobSeconds": 1142.3,
+ "gamesPerSecPerProc": 0.113,
+ "hosts": [
+  "INTEL(R) XEON(R) PLATINUM 8573C",
+  "AMD EPYC 9V74 80-Core Processor"
+ ],
+ "raw": {
+  "games": 1000,
+  "wins": 835,
+  "ties": 0,
+  "pts": 128040,
+  "other": 96210,
+  "ms": 8732363.256201997,
+  "dec": 59040,
+  "slow": 1075.443607,
+  "bySeat": [
+   [
+    428,
+    500
+   ],
+   [
+    407,
+    500
+   ]
+  ],
+  "entryWins": [
+   835,
+   165
+  ],
+  "entryPts": [
+   128040,
+   96210
+  ],
+  "seatWins": [
+   521,
+   479
+  ],
+  "hist": [
+   22270,
+   1235,
+   2183,
+   4868,
+   11608,
+   15743,
+   1095,
+   34,
+   4,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "report": {
+  "map": "usa",
+  "table": "js/expert.js:expert:b48 vs 1 x tests/baseline-ai.js:hard",
+  "players": 2,
+  "games": 1000,
+  "wins": 835,
+  "winRate": "83.5%",
+  "interval95": "81.1% to 85.7%",
+  "fairShare": "50.0%",
+  "sharedWins": 0,
+  "avgPoints": 128,
+  "avgPointsOthers": 96.2,
+  "bySeat": "85.6% 81.4%",
+  "msPerDecision": 147.91,
+  "p95Decision": "<= 500 ms",
+  "slowestDecisionMs": 1075.4,
+  "entries": [
+   {
+    "entry": 0,
+    "spec": "js/expert.js:expert:b48",
+    "wins": 835,
+    "winRate": "83.5%",
+    "interval95": "81.1% to 85.7%",
+    "avgPoints": 128
+   },
+   {
+    "entry": 1,
+    "spec": "tests/baseline-ai.js:hard",
+    "wins": 165,
+    "winRate": "16.5%",
+    "interval95": "14.3% to 18.9%",
+    "avgPoints": 96.2
+   }
+  ],
+  "winsBySeat": "52.1% 47.9%"
+ }
+}

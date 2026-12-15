@@ -1,0 +1,128 @@
+{
+ "kind": "ttr-arena-merged",
+ "version": 1,
+ "commit": "8e6b315",
+ "date": "2026-12-15T13:42:33.932Z",
+ "map": "germany",
+ "deck": null,
+ "table": [
+  "js/expert.js:expert",
+  "tests/baseline-ai.js:hard"
+ ],
+ "tags": [
+  "expert@v1.0/b16/s0/neutral",
+  "hard@2026-12-frozen"
+ ],
+ "players": 2,
+ "options": {},
+ "seed": 1702,
+ "games": 1000,
+ "gameRanges": [
+  [
+   0,
+   500
+  ],
+  [
+   500,
+   1000
+  ]
+ ],
+ "deals": [
+  170205106,
+  170205605
+ ],
+ "jobs": 2,
+ "procsPerJob": [
+  4
+ ],
+ "cpuSeconds": 9193,
+ "slowestJobSeconds": 1150.9,
+ "gamesPerSecPerProc": 0.109,
+ "hosts": [
+  "Intel(R) Xeon(R) 6973P-C",
+  "AMD EPYC 9V74 80-Core Processor"
+ ],
+ "raw": {
+  "games": 1000,
+  "wins": 575,
+  "ties": 0,
+  "pts": 224249,
+  "other": 210669,
+  "ms": 9040066.781218998,
+  "dec": 62317,
+  "slow": 1480.510656,
+  "bySeat": [
+   [
+    287,
+    500
+   ],
+   [
+    288,
+    500
+   ]
+  ],
+  "entryWins": [
+   575,
+   425
+  ],
+  "entryPts": [
+   224249,
+   210669
+  ],
+  "seatWins": [
+   499,
+   501
+  ],
+  "hist": [
+   23092,
+   1991,
+   3523,
+   5786,
+   11010,
+   15080,
+   1137,
+   687,
+   11,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "report": {
+  "map": "germany",
+  "table": "js/expert.js:expert vs 1 x tests/baseline-ai.js:hard",
+  "players": 2,
+  "games": 1000,
+  "wins": 575,
+  "winRate": "57.5%",
+  "interval95": "54.4% to 60.5%",
+  "fairShare": "50.0%",
+  "sharedWins": 0,
+  "avgPoints": 224.2,
+  "avgPointsOthers": 210.7,
+  "bySeat": "57.4% 57.6%",
+  "msPerDecision": 145.07,
+  "p95Decision": "<= 500 ms",
+  "slowestDecisionMs": 1480.5,
+  "entries": [
+   {
+    "entry": 0,
+    "spec": "js/expert.js:expert",
+    "wins": 575,
+    "winRate": "57.5%",
+    "interval95": "54.4% to 60.5%",
+    "avgPoints": 224.2
+   },
+   {
+    "entry": 1,
+    "spec": "tests/baseline-ai.js:hard",
+    "wins": 425,
+    "winRate": "42.5%",
+    "interval95": "39.5% to 45.6%",
+    "avgPoints": 210.7
+   }
+  ],
+  "winsBySeat": "49.9% 50.1%"
+ }
+}

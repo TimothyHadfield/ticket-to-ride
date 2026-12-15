@@ -1,0 +1,128 @@
+{
+ "kind": "ttr-arena-merged",
+ "version": 1,
+ "commit": "8e6b315",
+ "date": "2026-12-15T13:42:33.965Z",
+ "map": "switzerland",
+ "deck": null,
+ "table": [
+  "js/expert.js:expert",
+  "tests/baseline-ai.js:hard"
+ ],
+ "tags": [
+  "expert@v1.0/b16/s0/neutral",
+  "hard@2026-12-frozen"
+ ],
+ "players": 2,
+ "options": {},
+ "seed": 1703,
+ "games": 1000,
+ "gameRanges": [
+  [
+   0,
+   500
+  ],
+  [
+   500,
+   1000
+  ]
+ ],
+ "deals": [
+  170305109,
+  170305608
+ ],
+ "jobs": 2,
+ "procsPerJob": [
+  4
+ ],
+ "cpuSeconds": 3170,
+ "slowestJobSeconds": 478,
+ "gamesPerSecPerProc": 0.315,
+ "hosts": [
+  "AMD EPYC 9V45 96-Core Processor",
+  "AMD EPYC 9V74 80-Core Processor"
+ ],
+ "raw": {
+  "games": 1000,
+  "wins": 686,
+  "ties": 0,
+  "pts": 105523,
+  "other": 89452,
+  "ms": 3128045.7607690007,
+  "dec": 70782,
+  "slow": 774.014699,
+  "bySeat": [
+   [
+    348,
+    500
+   ],
+   [
+    338,
+    500
+   ]
+  ],
+  "entryWins": [
+   686,
+   314
+  ],
+  "entryPts": [
+   105523,
+   89452
+  ],
+  "seatWins": [
+   510,
+   490
+  ],
+  "hist": [
+   30984,
+   6272,
+   9620,
+   12293,
+   11012,
+   596,
+   3,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "report": {
+  "map": "switzerland",
+  "table": "js/expert.js:expert vs 1 x tests/baseline-ai.js:hard",
+  "players": 2,
+  "games": 1000,
+  "wins": 686,
+  "winRate": "68.6%",
+  "interval95": "65.7% to 71.4%",
+  "fairShare": "50.0%",
+  "sharedWins": 0,
+  "avgPoints": 105.5,
+  "avgPointsOthers": 89.5,
+  "bySeat": "69.6% 67.6%",
+  "msPerDecision": 44.19,
+  "p95Decision": "<= 250 ms",
+  "slowestDecisionMs": 774,
+  "entries": [
+   {
+    "entry": 0,
+    "spec": "js/expert.js:expert",
+    "wins": 686,
+    "winRate": "68.6%",
+    "interval95": "65.7% to 71.4%",
+    "avgPoints": 105.5
+   },
+   {
+    "entry": 1,
+    "spec": "tests/baseline-ai.js:hard",
+    "wins": 314,
+    "winRate": "31.4%",
+    "interval95": "28.6% to 34.3%",
+    "avgPoints": 89.5
+   }
+  ],
+  "winsBySeat": "51.0% 49.0%"
+ }
+}

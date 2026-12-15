@@ -5,14 +5,21 @@
   const T = window.TTR, G = window.TTRGraph, AI = window.TTRAI, O = window.TTROdds, B = window.Board;
   const FX = window.FX, SFX = window.TTRSfx; // sounds + animations (js/fx.js is the shared library, js/sfx.js maps game events to it)
   const TABLE = window.TABLE, TT = window.TTRTable; // the real-table kit (js/table.js, shared) + this game's board frame and cards
-  const VERSION = '1.21';
+  const VERSION = '1.22';
+  window.TTR_VERSION = VERSION; // build tags in the game log (js/profile-ttr.js)
   const MAP_IDS = ['usa', 'europe', 'nordic', 'india', 'switzerland', 'germany'];
   const MAP_NAMES = { usa: 'USA', europe: 'Europe', nordic: 'Nordic Countries', india: 'India', switzerland: 'Switzerland', germany: 'Germany' };
   // Germany's passenger colours, as on the board
   const PAX_COL = { red: '#e2504c', black: '#2b2f3a', green: '#4fbf6a', yellow: '#f2cf45', blue: '#4f8ff0', white: '#f4f1e8' };
   const paxPip = c => `<span class="pip" style="background:${PAX_COL[c]}" title="${c}"></span>`;
-  const LEVELS = ['easy', 'medium', 'hard'];
-  const LEVEL_NAME = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+  const LEVELS = ['easy', 'medium', 'hard', 'expert'];
+  const LEVEL_NAME = { easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert' };
+  const ONLINE_LEVELS = ['easy', 'medium', 'hard']; // Expert is not offered in online rooms (v1: an Expert seat there would play Hard)
+  // Expert thinks in a Web Worker (js/expert-worker.js) so the page never freezes; Hard plays the move if it can't
+  const XC = window.TTRExpertClient && window.TTRExpert ? window.TTRExpertClient.make({
+    T, AI, Expert: window.TTRExpert, timeoutMs: 8000, capMs: 4000,
+    worker: () => new Worker('js/expert-worker.js?graph=15&engine=23&ai=23&expert=1'),
+  }) : null;
   const PNAME = B.PLAYER_NAME;
   const $ = (sel, root) => (root || document).querySelector(sel);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1137,18 +1144,31 @@
       if (seat == null || seat < 0) return;
       Play.busy = true;
       const gen = Play.gen;
-      setTimeout(() => {
-        Play.busy = false;
-        if (gen !== Play.gen || !S.play) return; // a new game started meanwhile
-        const st = S.play.state;
-        const a = AI.choose(T.view(st, seat), seat, st.players[seat].level);
+      const play = (st, a) => {
         try { S.play.state = T.apply(st, a); } catch (e) { console.error('computer move refused', a, e); S.play.state = T.apply(st, { type: st.drew ? 'draw' : 'pass', seat, from: 'deck' }); }
         Play.record();
         if (a.type === 'claim' && S.play.state.owner[a.route] === seat) Play.flashRoute(a.route);
         save();
         if (S.tab === 'play') { Play.render(); Play.fx(st, S.play.state); }
         Play.pump();
-      }, s.phase === 'setup' ? 150 : delay());
+      };
+      const wait = s.phase === 'setup' ? 150 : delay();
+      setTimeout(() => {
+        if (gen !== Play.gen || !S.play) { Play.busy = false; return; } // a new game started meanwhile
+        const st = S.play.state, level = st.players[seat].level;
+        if (level === 'expert' && XC) {
+          // think in the worker; the answer counts only if nothing changed meanwhile (Undo, new game, another tab)
+          XC.move(st, seat).then(r => {
+            Play.busy = false;
+            window.__ttrExpert = { by: r.by, ms: r.ms, think: r.think, error: r.error || null }; // last Expert move (page checks)
+            if (gen !== Play.gen || !S.play || S.play.state !== st) { Play.pump(); return; }
+            play(st, r.a);
+          });
+          return;
+        }
+        Play.busy = false;
+        play(st, AI.choose(T.view(st, seat), seat, level));
+      }, wait);
     },
     onRoute(id) {
       const p = S.play; if (!p) return;
@@ -1390,7 +1410,7 @@
         sh.querySelector('#n-body').innerHTML = `
           <div class="sec">Players</div><span class="seg" role="group">${Array.from({ length: map.players[1] - 1 }, (_, i) => i + 2).map(k => `<button type="button" data-n="${k}" aria-pressed="${k === n}">${k}</button>`).join('')}</span>
           <div class="tlist" style="margin-top:8px">${Array.from({ length: n - 1 }, (_, i) => `<div class="row"><i style="width:14px;height:14px;border-radius:4px;background:${B.PLAYER[i + 1]};flex:none"></i><span class="grow">Seat ${i + 2}</span><span class="seg" role="group"><button type="button" data-s="${i}" data-k="friend" aria-pressed="${kinds[i] === 'friend'}">Friend</button><button type="button" data-s="${i}" data-k="computer" aria-pressed="${kinds[i] === 'computer'}">Computer</button></span></div>`).join('')}</div>
-          ${kinds.slice(0, n - 1).includes('computer') ? `<div class="sec">Computers</div><span class="seg" role="group">${LEVELS.map(l => `<button type="button" data-l="${l}" aria-pressed="${level === l}">${LEVEL_NAME[l]}</button>`).join('')}</span>` : ''}`;
+          ${kinds.slice(0, n - 1).includes('computer') ? `<div class="sec">Computers</div><span class="seg" role="group">${ONLINE_LEVELS.map(l => `<button type="button" data-l="${l}" aria-pressed="${level === l}">${LEVEL_NAME[l]}</button>`).join('')}</span>` : ''}`;
         sh.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { n = +b.dataset.n; draw(); });
         sh.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { kinds[+b.dataset.s] = b.dataset.k; draw(); });
         sh.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { level = b.dataset.l; draw(); });

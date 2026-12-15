@@ -51,3 +51,12 @@ build tags per seat, games, wins per entry and per seat, Wilson intervals, seeds
 | 12-15 | Blocker vs 2 frozen Hard | USA 3p | 1,500 | 7.4% (6.2-8.8) | Actions, seed 1000 |
 | 12-15 | HoardCards vs frozen Hard | Europe 2p | 1,000 | 53.0% (50.0-56.1) | Actions, seed 1000 |
 | 12-15 | Expert prototype b32 vs frozen Hard | USA 2p | 60 | 80.0% (68.2-88.2) | Actions + laptop (identical), seed 5 |
+| 12-15 | **Expert v1.0 (b16) vs frozen Hard** (gate 1) | USA 2p | 4,000 | **74.1% (72.7-75.4)** | Actions, seed 1101 |
+| 12-15 | Expert v1.0 vs 2 frozen Hard | USA 3p | 3,000 | 52.6% (50.8-54.4), fair 33.3% | Actions, seed 1201 |
+| 12-15 | Expert v1.0 vs 3 frozen Hard | USA 4p | 3,000 | 46.8% (45.1-48.6), fair 25% | Actions, seed 1301 |
+| 12-15 | frozen Hard vs 2 Expert v1.0 | USA 3p | 1,500 | 12.5% (11.0-14.3) | Actions, seed 1401 |
+| 12-15 | HoardCards vs Expert v1.0 | USA 2p | 1,000 | 40.2% (37.2-43.3) | Actions, seed 1501 |
+| 12-15 | HoardCards vs 2 Expert v1.0 | USA 3p | 1,002 | 26.4% (23.8-29.3) | Actions, seed 1601 |
+| 12-15 | Expert v1.0 vs frozen Hard | Europe / Germany / Switzerland / Nordic / India 2p | 1,000 each | 64.8 / 57.5 / 68.6 / 64.2 / 70.9% | Actions, seeds 1701-1705 |
+
+All Expert v1.0 gates and the other exploiters are in `docs/expert-computer-plan.md` (Phase 1 results); the data/strength.json `hard-expert` rows feed the in-game strength note.

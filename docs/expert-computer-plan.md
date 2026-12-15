@@ -119,6 +119,26 @@ Per-leaf set ≈ **0.4 ms** laptop. **Ablation (phase 2):** raw only vs raw + de
   1. Plain search on Hard lost badly (10–20% vs Hard, 20 games each, tuning seeds): sampled worlds give rivals random tickets and random hands, so rivals look weak (world estimate of the mover's win chance 0.63–0.69 vs 0.37 real over 30 positions; with the rivals' true tickets 0.41–0.45). Even with the true tickets (an "oracle" check) it lost 10%: the search kept choosing "draw now, claim later", which only looks safe because sampled rivals rarely want the same route. **Fixes:** never search "wait" moves (draw or tickets) against a base move that claims; deviate from the base move only on a paired lead ≥ 2 standard errors; public card counting (`p.seen`, face-up cards taken and not yet spent) for rival hands; rival-ticket weights sharpened (beta 6: probability mass on a true ticket 0.04 uniform → 0.13–0.21).
   2. **Expert's own base policy is a hoarding Hard** (22 turns): alone it beats frozen Hard 66.2% (600 games, seed 5). With the search on top (b32), 80% on the same 60 deals where the base alone got 70% (a first sign; gates decide).
 
+## Phase 1 results (measured 2026-12-15 on GitHub Actions; JSON in `docs/strength/2026-12-15-gate-*.json`)
+**Gated budget: 16 playouts a move (`b16/s0/neutral`, commit 6aa77d6).** Tuning (seed 7, 1,000 games each, USA 2p vs frozen Hard): b16 75.4%, b48 83.5%; vs HoardCards b0 52.8%, b48 70.5% (opponent model off: 69.1%, so it stays on). b16 was the smallest budget tried and passed every gate on the first wave, so it ships. **All gates passed on the first wave, no re-runs:**
+
+| Gate | Games | Result (95% interval) | Bar |
+|---|---|---|---|
+| 1. USA 2p vs frozen Hard (seed 1101) | 4,000 | **Expert 74.1% (72.7–75.4)**, 127.5 v 103.4 points | clear of 50% |
+| 2. USA 3p, Expert vs 2 Hard (1201) | 3,000 | **52.6% (50.8–54.4)** | > 33.3% |
+| 2. USA 4p, Expert vs 3 Hard (1301) | 3,000 | **46.8% (45.1–48.6)** | > 25% |
+| 3. Hard vs 2 Experts, 3p (1401) | 1,500 | Hard 12.5% (11.0–14.3) | upper < 33.3% |
+| 3. Exploiters vs Expert, 2p (1501–1505) | 1,000 each | HoardCards 40.2% (37.2–43.3), Always-blind 17.6%, Blocker 16.0%, Long-Route 7.7%, Hungry 7.4% | upper < 50% |
+| 3. HoardCards vs 2 Experts, 3p (1601) | 1,002 | HoardCards 26.4% (23.8–29.3) | upper < 33.3% |
+| 4. Other maps 2p vs Hard (1701–1705) | 1,000 each | Europe 64.8% (61.8–67.7), Germany 57.5% (54.4–60.5), Switzerland 68.6%, Nordic 64.2%, India 70.9% | clear of 50% |
+| 5. Tests | 125 | all pass (114 before Expert) | fairness, no gang-up, legal on 6 maps, HARD unchanged |
+| 6. Speed, WebKit 393 px via the Worker (laptop) | 79 moves | median 56 ms, p95 139 ms, slowest 339 ms | p95 ≤ 1.5 s |
+
+- Seat order matters a little in 3p: in HoardCards + 2 Experts, the Expert sitting right after HoardCards won 39.6%, the other 34.0% (the arena keeps seat order cyclic). Not a gang-up (the label-swap test passes); a position effect.
+- Runner cost at b16: 45 ms a decision (USA 2p), Germany 145 ms (biggest map); Germany's phone speed is **reasoned** (~3× USA, still far under 1.5 s), not measured.
+- **Not verified:** a real iPhone (`speed.html` needs Tim's phone); Expert's play under house rules (ungated, as planned).
+- **Headroom (for Tim):** b48 is ~8 points stronger vs Hard (83.5% vs 75.4%) and still fits the speed limit (WebKit p95 655 ms); the plan's rule picks the smallest passing budget, so v1 ships b16.
+
 ## Compute (reasoned; replaced by phase 0's measured numbers)
 One Expert seat ≈ 65 decisions a game; at ~0.3 s a decision ≈ 20 s a game. 4,000 games ≈ 22 CPU-hours ≈ 4 job-hours on 4-core runners (~25 min wall on 10 jobs). Phase 1 total (gates 1–4, ~25,000 games, real tables with 2 Experts) ≈ ~250 CPU-hours ≈ 60 job-hours, about one wave of 10 jobs. Laptop only builds and spot-checks (≤ 2 heavy processes).
 
