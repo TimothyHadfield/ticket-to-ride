@@ -12,8 +12,8 @@ const EV = require('../js/expert-eval.js');
 const EX = require('../js/expert.js');
 const { loadMap } = require('../tools/sim.js');
 
-const W = require('../js/expert-net-w.js');
-const CHECK = path.join(__dirname, '..', 'data', 'nets', 'expert-net-check.json');
+const W = require('../js/expert-net-usa.js');
+const CHECK = path.join(__dirname, '..', 'data', 'nets', 'expert-net-usa-check.json');
 const seatToMove = s => s.phase === 'setup' ? s.players.findIndex(p => p.pending) : s.turn;
 function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), s | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 

@@ -134,7 +134,7 @@
     for (let j = 0; j < n; j++) f.push(F.f[(viewer + j) % n]);
     const own = new Int8Array(map.routes.length);
     map.routes.forEach((r, i) => { const o = s.owner[r.id]; own[i] = o == null ? 0 : 1 + ((o - viewer + n) % n); });
-    return { g: F.g, f, own, tix: s.players[viewer].tickets.slice() };
+    return { g: F.g, f, own, tix: s.players[viewer].tickets.slice(0, 12) }; // the training records keep 12 (tools/net-data.js)
   }
   // chances per relative seat (viewer first). Same as Net.forward + softmax.
   function netForward(W, inp) {

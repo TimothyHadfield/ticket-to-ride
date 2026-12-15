@@ -315,7 +315,8 @@
     const worlds = [];
     const world = i => { while (worlds.length <= i) worlds.push(I.sampleWorld(v, seat, P, rnd)); return worlds[i]; };
     const C = cands.map((a, i) => ({ a, i, n: 0, win: 0, val: 0, margin: 0, res: [], dead: false }));
-    if (o.screen) return screenThenVerify(o, v, seat, h, C, world, pol, stats, t0, rand);
+    // screening needs the map's net (or the hand evaluator, if asked for); without one, the plain search
+    if (o.screen && (o.leaf === 'hand' || weights(o.net, v.mapId))) return screenThenVerify(o, v, seat, h, C, world, pol, stats, t0, rand);
     let alive = C.slice();
     const rounds = Math.max(1, Math.ceil(Math.log2(C.length)));
     const perRound = Math.floor(o.budget / rounds);
@@ -423,17 +424,22 @@
   // the evaluator's win chance for `seat` in a (full, sampled) world cut short: 'hand' = expected final points
   // per seat (js/expert-eval.js), softmax with temperature o.temp
   const EVAL = () => (isNode ? require('./expert-eval.js') : root.TTRExpertEval);
-  // 'net' = the value net from this seat's side (js/expert-net-w.js; o.net names another weights file in
-  // data/nets/, Node only, for experiments); 'mix' = the mean of the two.
+  // 'net' = the map's value net from this seat's side (js/expert-net-<map>.js; o.net names another weights file in
+  // data/nets/, Node only, for experiments); 'mix' = the mean of the two. null = no net for this map.
   const netW = {};
-  function weights(name) {
-    if (netW[name]) return netW[name];
-    return (netW[name] = isNode ? require(name ? '../data/nets/' + name + '-w.js' : './expert-net-w.js') : root.TTRExpertNetW);
+  function weights(name, mapId) {
+    const k = (name || '') + '@' + mapId;
+    if (k in netW) return netW[k];
+    let W = null;
+    if (isNode) { try { W = require(name ? '../data/nets/' + name + '-w.js' : './expert-net-' + mapId + '.js'); } catch (e) { W = null; } }
+    else W = (root.TTRExpertNets || {})[mapId] || null;
+    if (W && W.meta.map !== mapId) W = null;
+    return (netW[k] = W);
   }
   function leafValue(s, seat, o) {
     const E = EVAL();
     if (o.leaf === 'hand') return E.handValue(s, seat, o.temp);
-    const v = E.netValue(weights(o.net || ''), s, seat);
+    const v = E.netValue(weights(o.net, s.mapId), s, seat);
     return o.leaf === 'mix' ? 0.5 * (v + E.handValue(s, seat, o.temp)) : v;
   }
   // higher value first, then Hard's move (index 0), then list order
