@@ -101,6 +101,12 @@
     return s;
   }
 
+  // Public card counting: p.seen[c] = cards of colour c this player is known to hold because everyone saw them
+  // taken face up (a lower bound: paying k cards of c takes k off it). Anyone at a real table can keep this count.
+  function seen(p, c, k) {
+    if (k > 0) { const m = p.seen || (p.seen = {}); m[c] = (m[c] || 0) + k; }
+    else if (p.seen && p.seen[c]) p.seen[c] = Math.max(0, p.seen[c] + k);
+  }
   function log(s, seat, text) { s.log.push({ n: s.turnNo, seat, text }); if (s.log.length > 400) s.log.shift(); }
 
   // ---------------------------------------------------------------- train cards
@@ -255,8 +261,10 @@
   }
 
   // ---------------------------------------------------------------- apply
-  function apply(state, a) {
-    const s = clone(state);
+  // opts.inPlace: change `state` itself instead of a copy (Expert's playouts on their own throwaway worlds only;
+  // a refused move may leave such a state half-changed)
+  function apply(state, a, opts) {
+    const s = opts && opts.inPlace ? state : clone(state);
     const map = mapOf(s);
     const seat = a.seat;
     const p = s.players[seat];
@@ -338,6 +346,7 @@
         if (!c) fail('no card there');
         if (c === LOCO && s.drew === 1 && !free) fail('a face-up locomotive must be your only draw');
         p.hand[c]++;
+        seen(p, c, 1);
         s.faceUp[i] = null;
         refillFaceUp(s);
         s.drew += (c === LOCO && !free) ? 2 : 1;
@@ -390,8 +399,9 @@
       if (n + locos !== cost) fail('station costs ' + cost + ' card' + (cost === 1 ? '' : 's'));
       if (n > 0 && (!COLORS.includes(color) || p.hand[color] < n)) fail('not enough cards');
       if (p.hand.loco < locos) fail('not enough locomotives');
-      if (n > 0) { p.hand[color] -= n; for (let k = 0; k < n; k++) s.discard.push(color); }
+      if (n > 0) { p.hand[color] -= n; for (let k = 0; k < n; k++) s.discard.push(color); seen(p, color, -n); }
       p.hand.loco -= locos; for (let k = 0; k < locos; k++) s.discard.push(LOCO);
+      seen(p, LOCO, -locos);
       p.stations--; p.stationCities.push(a.city); s.stationAt[a.city] = seat;
       log(s, seat, p.name + ' built a station in ' + G.index(map).cityById[a.city].name + '.');
       return endTurn(s);
@@ -460,7 +470,7 @@
 
   function finishClaim(s, seat, routeId, pay, extra, pax) {
     const map = mapOf(s), r = G.index(map).routeById[routeId], p = s.players[seat];
-    for (const [c, k] of Object.entries(cardsOf(pay))) { p.hand[c] -= k; for (let i = 0; i < k; i++) s.discard.push(c); }
+    for (const [c, k] of Object.entries(cardsOf(pay))) { p.hand[c] -= k; for (let i = 0; i < k; i++) s.discard.push(c); seen(p, c, -k); }
     s.owner[routeId] = seat; p.routes.push(routeId); p.trains -= r.len;
     const cn = G.index(map).cityById;
     log(s, seat, p.name + ' claimed ' + cn[r.a].name + '–' + cn[r.b].name + ' (' + r.len + ')' + (extra ? ' paying ' + extra + ' extra' : '') + '.');

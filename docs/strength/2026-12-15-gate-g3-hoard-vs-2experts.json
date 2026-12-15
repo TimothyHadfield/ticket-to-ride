@@ -1,0 +1,145 @@
+{
+ "kind": "ttr-arena-merged",
+ "version": 1,
+ "commit": "044f527",
+ "date": "2026-12-15T13:40:09.005Z",
+ "map": "usa",
+ "deck": null,
+ "table": [
+  "tests/bots/hoard.js:hard",
+  "js/expert.js:expert",
+  "js/expert.js:expert"
+ ],
+ "tags": [
+  "hoard@2026-12",
+  "expert@v1.0/b16/s0/neutral",
+  "expert@v1.0/b16/s0/neutral"
+ ],
+ "players": 3,
+ "options": {},
+ "seed": 1601,
+ "games": 1002,
+ "gameRanges": [
+  [
+   0,
+   501
+  ],
+  [
+   501,
+   1002
+  ]
+ ],
+ "deals": [
+  160104803,
+  160105136
+ ],
+ "jobs": 2,
+ "procsPerJob": [
+  4
+ ],
+ "cpuSeconds": 11408,
+ "slowestJobSeconds": 1509.2,
+ "gamesPerSecPerProc": 0.088,
+ "hosts": [
+  "INTEL(R) XEON(R) PLATINUM 8573C",
+  "AMD EPYC 7763 64-Core Processor"
+ ],
+ "raw": {
+  "games": 1002,
+  "wins": 265,
+  "ties": 1,
+  "pts": 105518,
+  "other": 109884.5,
+  "ms": 13235.199275,
+  "dec": 57346,
+  "slow": 12.974867,
+  "bySeat": [
+   [
+    83,
+    334
+   ],
+   [
+    85,
+    334
+   ],
+   [
+    97,
+    334
+   ]
+  ],
+  "entryWins": [
+   265,
+   396.5,
+   340.5
+  ],
+  "entryPts": [
+   105518,
+   110410,
+   109359
+  ],
+  "seatWins": [
+   323.5,
+   335,
+   343.5
+  ],
+  "hist": [
+   57339,
+   7,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "report": {
+  "map": "usa",
+  "table": "tests/bots/hoard.js:hard vs 2 x js/expert.js:expert",
+  "players": 3,
+  "games": 1002,
+  "wins": 265,
+  "winRate": "26.4%",
+  "interval95": "23.8% to 29.3%",
+  "fairShare": "33.3%",
+  "sharedWins": 1,
+  "avgPoints": 105.3,
+  "avgPointsOthers": 109.7,
+  "bySeat": "24.9% 25.4% 29.0%",
+  "msPerDecision": 0.23,
+  "p95Decision": "<= 10 ms",
+  "slowestDecisionMs": 13,
+  "entries": [
+   {
+    "entry": 0,
+    "spec": "tests/bots/hoard.js:hard",
+    "wins": 265,
+    "winRate": "26.4%",
+    "interval95": "23.8% to 29.3%",
+    "avgPoints": 105.3
+   },
+   {
+    "entry": 1,
+    "spec": "js/expert.js:expert",
+    "wins": 396.5,
+    "winRate": "39.6%",
+    "interval95": "36.6% to 42.6%",
+    "avgPoints": 110.2
+   },
+   {
+    "entry": 2,
+    "spec": "js/expert.js:expert",
+    "wins": 340.5,
+    "winRate": "34.0%",
+    "interval95": "31.1% to 37.0%",
+    "avgPoints": 109.1
+   }
+  ],
+  "winsBySeat": "32.3% 33.4% 34.3%"
+ }
+}

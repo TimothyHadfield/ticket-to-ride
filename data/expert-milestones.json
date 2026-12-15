@@ -1,0 +1,30 @@
+{
+  "note": "Saved Expert builds (docs/expert-computer-plan.md, Knobs, styles, milestones). Each has its knob string, the commit it was gated at and its gate results (docs/strength/2026-12-15-gate-*.json). Later milestones double as difficulty steps.",
+  "milestones": [
+    {
+      "id": "hard-frozen",
+      "name": "Hard (frozen 2026-12)",
+      "spec": "tests/baseline-ai.js:hard",
+      "note": "The yardstick every Expert gate is measured against."
+    },
+    {
+      "id": "expert-v1.0",
+      "name": "Expert v1.0",
+      "spec": "js/expert.js:expert:b16/s0/neutral",
+      "tag": "expert@v1.0/b16/s0/neutral",
+      "commit": "6aa77d6",
+      "date": "2026-12-15",
+      "how": "Seat-view sampled worlds, hoarding Hard as base policy, 16 paired playouts a move, deviates from the base move only on a 2-standard-error lead.",
+      "gates": {
+        "usa2pVsHard": { "games": 4000, "winPct": 74.1, "ci95": [72.7, 75.4], "seed": 1101 },
+        "usa3pVsHard": { "games": 3000, "winPct": 52.6, "ci95": [50.8, 54.4], "fair": 33.3, "seed": 1201 },
+        "usa4pVsHard": { "games": 3000, "winPct": 46.8, "ci95": [45.1, 48.6], "fair": 25.0, "seed": 1301 },
+        "hardVs2Experts3p": { "games": 1500, "hardWinPct": 12.5, "ci95": [11.0, 14.3], "seed": 1401 },
+        "exploiters2p": { "games": 1000, "exploiterWinPct": { "hoard": 40.2, "blocker": 16.0, "longroute": 7.7, "hungry": 7.4, "blind": 17.6 }, "worstUpper95": 43.3, "seeds": "1501-1505" },
+        "hoardVs2Experts3p": { "games": 1002, "hoardWinPct": 26.4, "ci95": [23.8, 29.3], "seed": 1601 },
+        "otherMaps2pVsHard": { "games": 1000, "winPct": { "europe": 64.8, "germany": 57.5, "switzerland": 68.6, "nordic": 64.2, "india": 70.9 }, "seeds": "1701-1705" },
+        "speedWebKit393": { "moves": 79, "medianMs": 56, "p95Ms": 139, "maxMs": 339 }
+      }
+    }
+  ]
+}

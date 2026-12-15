@@ -1,0 +1,127 @@
+{
+ "kind": "ttr-arena-merged",
+ "version": 1,
+ "commit": "8e6b315",
+ "date": "2026-12-15T13:42:33.996Z",
+ "map": "nordic",
+ "deck": null,
+ "table": [
+  "js/expert.js:expert",
+  "tests/baseline-ai.js:hard"
+ ],
+ "tags": [
+  "expert@v1.0/b16/s0/neutral",
+  "hard@2026-12-frozen"
+ ],
+ "players": 2,
+ "options": {},
+ "seed": 1704,
+ "games": 1000,
+ "gameRanges": [
+  [
+   0,
+   500
+  ],
+  [
+   500,
+   1000
+  ]
+ ],
+ "deals": [
+  170405112,
+  170405611
+ ],
+ "jobs": 2,
+ "procsPerJob": [
+  4
+ ],
+ "cpuSeconds": 3179,
+ "slowestJobSeconds": 402.9,
+ "gamesPerSecPerProc": 0.315,
+ "hosts": [
+  "Intel(R) Xeon(R) 6975P-C"
+ ],
+ "raw": {
+  "games": 1000,
+  "wins": 642,
+  "ties": 0,
+  "pts": 107223,
+  "other": 93841,
+  "ms": 3121078.2701929994,
+  "dec": 65721,
+  "slow": 680.440014,
+  "bySeat": [
+   [
+    307,
+    500
+   ],
+   [
+    335,
+    500
+   ]
+  ],
+  "entryWins": [
+   642,
+   358
+  ],
+  "entryPts": [
+   107223,
+   93841
+  ],
+  "seatWins": [
+   472,
+   528
+  ],
+  "hist": [
+   27370,
+   5869,
+   9726,
+   9648,
+   12329,
+   771,
+   8,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "report": {
+  "map": "nordic",
+  "table": "js/expert.js:expert vs 1 x tests/baseline-ai.js:hard",
+  "players": 2,
+  "games": 1000,
+  "wins": 642,
+  "winRate": "64.2%",
+  "interval95": "61.2% to 67.1%",
+  "fairShare": "50.0%",
+  "sharedWins": 0,
+  "avgPoints": 107.2,
+  "avgPointsOthers": 93.8,
+  "bySeat": "61.4% 67.0%",
+  "msPerDecision": 47.49,
+  "p95Decision": "<= 250 ms",
+  "slowestDecisionMs": 680.4,
+  "entries": [
+   {
+    "entry": 0,
+    "spec": "js/expert.js:expert",
+    "wins": 642,
+    "winRate": "64.2%",
+    "interval95": "61.2% to 67.1%",
+    "avgPoints": 107.2
+   },
+   {
+    "entry": 1,
+    "spec": "tests/baseline-ai.js:hard",
+    "wins": 358,
+    "winRate": "35.8%",
+    "interval95": "32.9% to 38.8%",
+    "avgPoints": 93.8
+   }
+  ],
+  "winsBySeat": "47.2% 52.8%"
+ }
+}

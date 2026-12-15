@@ -1,121 +1,167 @@
-# Plan: a near-unbeatable Ticket to Ride computer (2026-12-15)
+# Plan: a near-unbeatable Ticket to Ride computer, "Expert" (2026-12-15)
 
 ## Tim's words
 - 2026-12-14: "I don't necessarily mean perfect, I mean virtually as good as you can reasonably get them, and being nearly impossible to have a winning record against in the long run, no matter the human."
 - 2026-12-15: "that's awesome. Let's start with Catan and then do Ticket to Ride ans Skull king. Make a even more in-depth plan for each of them. Maybe look much more into if anyone has done any work with them and if we can use any of it. Really start to thing about how we can build the AI and what we should do with each step."
+- 2026-12-15: "don't stop working. you made a plan and you know what our goals are so just keep working until you can't anymore. If you can, go ahead and start doing the same process (plan, research, build, train, etc.) with the other games we planned aswell (ticket to ride, skull king)"
 - Earlier: "using other github code is a useful process for going very far without much more."
 
-**Status:** NOTHING IS BUILT. Game #9 of `manager-data/board-games-ai-plan.md`; its shared rule applies (ship only on a clear measured win, ≤ 1–2 s a move on a phone in a Web Worker, hole check, new top level "Expert", Easy/Medium/Hard untouched).
+**Status:** reviewed by plan-reviewer 12-15 ("build after fixes"; every blocker, should-fix and nit folded in below) · go given for phases 0–1 (12-15, via the manager) · Catan lessons added (Catan Expert v1 passed its gates 12-15). Game #9 of `manager-data/board-games-ai-plan.md`; its shared rule applies: ship only on a clear measured win, new top level "Expert", Easy/Medium/Hard untouched. Reading: in 3–5 players a "winning record" means beating the fair share (33/25/20%).
+
+**Decisions already made (all games, Tim via the manager):** top level named "Expert"; credits for borrowed ideas only in a repo NOTICE; Experts never gang up on the human (every seat alike); compute on free GitHub Actions (public repo), no Kaggle; win-only reward; ship only on gates; knobs (budget, slip, style) + a few saved milestones; build tag per computer seat in the game log; Expert hidden from online rooms in v1 (an online computer seat plays Hard).
 
 ## Answer
-Build a search computer in our own JS engine: each turn it re-deals what it can't see (rivals' hands and tickets, guessed from what they drew and built), plays every good candidate move out to the end many times, and picks the move that **wins** most often; then sharpen it with a small value network fed raw state plus the numbers the site already computes, trained on self-play run free on GitHub Actions. No outside project is strong enough to copy; two give sparring partners, and one gives a warning: a simple "hoard cards, then grab long routes" bot beat every other computer ~85% of the time.
+Expert v1 = **determinized search on top of Hard**: for each real decision it lists a few candidate moves (Hard's own move, Hard's best claims, a blind draw, more tickets, every way to keep tickets), deals several worlds that agree with everything its seat has seen, plays each candidate to the end in each world with Hard for every seat, and keeps the move that **wins** most often, deviating from Hard only on a clear paired lead. Later: a learned evaluator / value net to cut playouts short, trained on Actions. No outside project is strong enough to copy; a "hoard cards, then grab long routes" bot beat every other computer ~85% of the time in one study, so it is one of our exploiters.
 
 ## What others have done (and what we take)
 | Who / what | Method | Measured result | License | What we take |
 |---|---|---|---|---|
-| Õunmaa, Leiden MSc 2022 ([pdf](https://theses.liacs.nl/pdf/2021-2022-OunmaaM.pdf)), in the TAG framework | MCTS (40,000 model calls, random playouts, score heuristic) + 3 hand bots, 4p | 100 games a map: **HoardCards** (draw ~20 turns, then longest routes) won **85% USA, 79% Europe, 80% Germany, 75–86% other USA decks**; MCTS **0–6%**, ~10 s a move. HoardCards beat 6 of 8 first-time humans | TAG is MIT (Java), but its Ticket to Ride code is **not in TAG's main branch** (tree checked 12-15). No stations/tunnels | **HoardCards as an exploiter** (rewritten from the description). **Warning:** random playouts + score heuristic fail |
-| de Mesentier Silva et al. (NYU), FDG 2017 + 2018 ([pdf](https://pcgworkshop.com/archive/silva2018evolving.pdf)); [engine](https://github.com/fernandomsilva/Ticket-to-Ride-Engine) | 4 hand bots: Hungry, Path, One-Step Thinker, Long-Route Junkie | Design analysis only; often **> 100 legal moves, average > 60** | **None** (Python 2) | The 4 styles as sparring partners, **rewritten** (ideas only) |
+| Õunmaa, Leiden MSc 2022 ([pdf](https://theses.liacs.nl/pdf/2021-2022-OunmaaM.pdf)), in the TAG framework | MCTS (40,000 model calls, random playouts, score heuristic) + 3 hand bots, 4p | 100 games a map: **HoardCards** (draw ~20 turns, then longest routes) won **85% USA, 79% Europe, 80% Germany, 75–86% other USA decks**; MCTS **0–6%**, ~10 s a move. HoardCards beat 6 of 8 first-time humans | TAG is MIT (Java), but its Ticket to Ride code is **not in TAG's main branch** (tree checked 12-15). No stations/tunnels | **HoardCards as an exploiter** (rewritten from the description). **Warning:** random playouts + score heuristic fail; our playouts use Hard |
+| de Mesentier Silva et al. (NYU), FDG 2017 + 2018 ([pdf](https://pcgworkshop.com/archive/silva2018evolving.pdf)); [engine](https://github.com/fernandomsilva/Ticket-to-Ride-Engine) | 4 hand bots: Hungry, Path, One-Step Thinker, Long-Route Junkie | Design analysis only; often **> 100 legal moves, average > 60** | **None** (Python 2) | The styles as exploiters, **rewritten** (ideas only) |
 | Yang et al., IEEE Access 2023 ([doi](https://doi.org/10.1109/ACCESS.2023.3287100)) | PPO self-play | Beat heuristic bots **on a scaled-down game** (abstract; full text not read) | Paper | Self-play works small; ours is full size |
-| Zhou, MIT MEng 2022 ([dspace](https://dspace.mit.edu/handle/1721.1/147529)) | Policy gradient vs evolution strategies | Training with cards visible first helped hidden-card play (abstract) | Thesis | "Warm up with full information" (cheap phase-3 try) |
-| Tufts report ([pdf](https://www.eecs.tufts.edu/~jsinapov/teaching/comp150_RL/reports/Nguyen_Dinjian_report.pdf)); JMooreo (DQN); mcandocia (Keras) | Plain RL | Tufts **could not get an agent to learn**; others report no numbers | none | Confirms: don't start with plain RL (Bank lesson) |
+| Zhou, MIT MEng 2022 ([dspace](https://dspace.mit.edu/handle/1721.1/147529)) | Policy gradient vs evolution strategies | Training with cards visible first helped hidden-card play (abstract) | Thesis | "Warm up with full information" (cheap phase-2 try) |
+| Tufts report ([pdf](https://www.eecs.tufts.edu/~jsinapov/teaching/comp150_RL/reports/Nguyen_Dinjian_report.pdf)); JMooreo (DQN); mcandocia (Keras) | Plain RL | Tufts **could not get an agent to learn**; others report no numbers | none | Don't start with plain RL (Bank lesson) |
 | [willdzeng/ticket_to_ride](https://github.com/willdzeng/ticket_to_ride) | Cost-function bots + an "Adversarial" path blocker | No numbers | **BSD-3**, Python | Blocker idea as an exploiter |
 | dandob1 (MCTS, random playouts), geckods (Go, GA-tuned), ss2cp (Java), Kiryushin-Andrey (MIT web game) | Hand bots / naive MCTS | No head-to-head numbers | none / none / none / MIT | Nothing |
 | Official app (Asmodee/Marmalade) | "learnings from over one hundred master players" (store text) | Reviews: 2011 "horrible", Engadget "beatable more often than not", Xbox: easy 1v1 | Closed | The bar is low |
 | Huchler, Maastricht MSc 2015 (cited by Õunmaa) | MCTS + progressive unpruning | Only vs other MCTS | Not found online | Widen candidates gradually |
+| Cowling, Powley, Whitehouse 2012, "Information Set MCTS" (IEEE TCIAIG) | Determinization ("perfect-information Monte Carlo") vs ISMCTS in hidden-info card games | Determinization is strong when hidden info matters little to the decision; suffers "strategy fusion" when it does | paper | Our v1 is determinization; ticket guessing is where it can go wrong, so it is measured (oracle check) |
+| Catan Expert (our own, 12-15) | Same shape: seat-view worlds, Hard's plans as candidates, fixed budget | Passed all gates at the smallest gated budget | ours | Arena/merge/workflow, worker client, speed page, build tags, milestone file |
 
 Searches (12-15): web — Silva agents, "Ticket to Ride reinforcement learning github", "…Monte Carlo tree search bot paper", app reviews, Huchler, Zhou; GitHub — "ticket to ride" (top 30 by stars), "ticket to ride ai", "…reinforcement learning", "ticket-to-ride mcts", "ttr bot", "tickettoride agent", "…alphazero". **No published Ticket to Ride computer is proven strong against strong opposition; no open trained net.**
 
-## Evidence (graded)
+## Evidence
 | Fact | Grade |
 |---|---|
-| Engine, Node, 1 process, Hard vs Hard USA 2p: **23.5 games/s** (130 decisions a game); Easy 25.6; Europe 2p 17.4; USA 4p **9.1** | measured 12-15, scratchpad script, 10–15 s a row |
-| One Hard decision (incl. `view`): **0.23 ms mean, 22 ms max** (2p); 0.32 / 100 ms (4p) | measured, same run |
-| One `apply` = **90–130 µs**, mostly the JSON copy of the state (`engine.js` `clone`) → a mid-game Hard playout ≈ 20 ms, so ~50 playouts per laptop-second. A copy-free simulator is needed (10–30× expected) | measured + reasoned |
-| GitHub Actions, public repo: 4 vCPU / 16 GB runners, free, 20 jobs at once, 6 h a job; `TimothyHadfield/ticket-to-ride` is **PUBLIC** (`gh repo view` 12-15) | documented ([docs](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)) + checked |
-| Hard beats Medium 64–79% by map; arena old-vs-old fair (49.4%, 49.5%); EV ticket draws and blocking were tried for Hard and lost | measured 10-27 / 12-01 |
+| Hard vs Hard USA 2p: **23.5 games/s** per Node process (130 decisions a game); Europe 2p 17.4; USA 4p 9.1 | measured 12-15, laptop |
+| One Hard decision (incl. `view`) **0.23 ms mean**, 22 ms max (2p) | measured 12-15 |
+| A Hard playout from move 40 (USA 2p, ~88 decisions left) = **26 ms** with a light view (37 ms with `T.view`): `choose` 172 µs + `apply` 85 µs a decision. Profile: `apply`+JSON `clone` ~26%, Hard's plan/cardNeed/ctx ~30%, `legalIn`/`view` copies ~12% | measured 12-15 (scratchpad probe + `--cpu-prof`) |
+| So a copy-free simulator alone gains **≤ ~1.5–2×, not 10×** (Hard's planner runs every playout decision); 10× would need Hard rewritten on a fast state. **Dropped from v1**; v1 uses the real engine and a fixed playout budget | reasoned from the profile (review blocker 1) |
+| GitHub Actions, public repo: 4 vCPU / 16 GB runners, free, 20 jobs at once, 6 h a job; `TimothyHadfield/ticket-to-ride` is **PUBLIC** | documented ([runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)) + checked 12-15 |
+| Hard beats Medium 64–79% by map; old arena fair (49.4%, 49.5%); EV ticket draws and blocking were tried for Hard and lost | measured 10-27 / 12-01 |
+| Catan: Actions runner ≈ 1.5× a laptop process | measured 12-15 (Catan phase 0) |
 
 ## What exists today
-Six maps (USA + 4 ticket decks, Europe, Nordic, India, Switzerland, Germany), 2–5 players, house rules. Pure seeded engine. Hard = Steiner-style plan + tuned ticket knobs. `tests/arena.js` (vs frozen `tests/baseline-ai.js`, 95% intervals). `js/odds.js` already computes ticket chances, keep advice, route heat; the page guesses rivals' tickets (`Play.guess`).
+Six maps (USA + 4 ticket decks, Europe, Nordic, India, Switzerland, Germany), 2–5 players, house rules. Pure seeded engine (`TTR.newGame / apply / view`). Hard = Steiner-style plan + tuned ticket knobs (`HARD` in ai.js, exported and **not frozen**: `tools/strength.js --hard` writes to it, so Expert must never write to it; a test checks it is unchanged after Expert moves). **Frozen Hard** = `tests/baseline-ai.js` (copy of 12-01; equal to today's `js/ai.js` except the two `require` paths, checked 12-15 at d94d30b). `js/odds.js` computes ticket chances; the page guesses rivals' tickets (`Play.guess`: share of each ticket's cheapest path the rival has built).
 
-## Options
-| | Option | Cost | How it fails |
-|---|---|---|---|
-| A | Reuse an outside engine/bot | Ports, licenses | Nothing strong exists; best code unlicensed; rules differ |
-| B | Plain self-play RL (PPO) | Weeks of Actions | Full map too big (Tufts failed, Yang shrank it); the Bank failure |
-| C | Tune Hard's knobs more | 1 session | Already mined; HoardCards-type holes stay |
-| **D** | **Determinized search, Hard playouts, win-only score** | 2–3 sessions | Inherits Hard's blind spots; too few playouts without a fast simulator |
-| **E** | **D + value net (raw + derived inputs) + league** | 3–5 sessions, free compute | Net plateaus; inputs differ between training and page |
+## How Expert decides (v1)
+- **Sees only its seat view** `T.view(state, seat)`: routes and owners, face-up cards, deck/discard (the discard pile is public), deck sizes, my hand and tickets, rivals' hand and ticket counts, and **`p.seen`**: the public card count (cards each player was seen taking face up and has not spent since; a lower bound, kept by the engine since 12-15, ignored by Easy/Medium/Hard). No hidden memory, so the page's Worker and the arena see exactly the same thing.
+- **Base policy (its own "instinct"):** a hoarding Hard: for its first 22 turns it collects cards instead of claiming (unless a rival is nearly out of trains), then claims the longest ready routes of its plan first; tickets, second cards, tunnels as Hard. Alone it beats frozen Hard 66% (phase 0). The base move is candidate 0; Hard's own move is always another candidate.
+- **Worlds, built not copied:** the view has no deck order and `rng = 0`. Each world: rivals' hands = their `seen` cards + random unseen cards up to their exact hand counts, the rest of the unseen cards (deck − my hand − face-up − discard) as the train deck in random order; rivals' tickets drawn without replacement from the tickets I can't see, weighted `exp(6 × share of the ticket's cheapest path the rival has built)` (scaled down until the rival has 6 claims: near uniform early); a rival holds at most as many long tickets as it was dealt (Europe); a rival still choosing at the start gets random offered tickets; short/long ticket decks get the rest at their exact sizes; **fresh RNG seed per world**. Known limits, fair (they only lose information): tickets I returned are known to sit at the bottom of the deck and, on "box" maps (Nordic, Switzerland) and for long tickets, to be out of the game (engine.js 286–293); v1 treats them as unseen (phase 2: a per-seat memory).
+- **Candidates:** keep tickets: every legal keep-set (if > 12, Hard's 11 best by its own ticket sum). Main turn (first action): the base move, Hard's move, Hard's top 3 ready claims on its plan, the 2 best-value claims off it; **only when the base move is not a claim** also Hard's draw choice, a blind draw and more tickets (not in the last round). "Wait instead of claim" is never searched (phase 0: sampled rivals rarely want the same route, so waiting always looks safe in the worlds and lost badly in real games). Second card, tunnel pay, Germany's ticket mix: the base policy (no search). A **two-card draw is searched by its first card only**; the playout picks the second, so a world never "sees" the refilled card before it is drawn (review nit).
+- **Playouts:** to the end of the game on the real engine (in place on a throwaway copy: `apply(s, a, {inPlace})`), my seat plays the base policy, rivals play Hard, except a rival that looks like a hoarder in public (10+ cards and at most 1 route after 5 turns) is played out as a hoarder.
+- **Score of a playout:** the win chance its final margin implies, `1 / (1 + e^(−margin / 12))` (margin = my total − best rival's; equal totals go by the engine's tie-breaks, `result.tied`, a k-way shared win = 1/k). This is still "who wins", smoothed so a 2-point loss and a 40-point loss differ; it needs far fewer playouts than bare win/loss (phase 0: with bare wins and ~24 playouts, picks were noise). `sigma` 0 = bare win/tie/loss.
+- **Search and choice:** successive halving over a **fixed playout budget** (`budget`, playouts per decision); worlds are shared by all candidates (paired), the base move is never halved away, and Expert **deviates from the base move only on a paired lead ≥ 2 standard errors and ≥ 0.02** (choosing the best of several noisy candidates otherwise drifts on noise).
+- **Fixed budget, same strength everywhere:** tests, Actions and the page use one fixed budget: **the smallest that passes the gates**. The page's time cap (`maxMs`) is only a safety net (best move so far); ceiling ≤ 1.5 s a move (95th percentile) in **WebKit at 393 px on the laptop, a stand-in for an iPhone**, plus one real iPhone timing from `speed.html` that Tim opens.
+- **Per-move maths (review blocker 2):** cost ≈ budget × decisions left × ~0.3 ms (laptop Node). Early game (~130 decisions left) a playout is ~40 ms, mid game ~26 ms, late ~5 ms. Candidates per main turn: 3–8 (measured, prototype). With budget 24: ~1.0 s at the start, ~0.5 s mid, < 0.1 s late (laptop); 48 doubles it. Phase 0 measures the real distribution; phase 1 sets the budget.
+- **Never gangs up:** Expert reads no `kind`/`name`/`level` field; a test swaps those labels and checks the move is unchanged.
+- **Web Worker on the page:** `js/expert-worker.js` loads engine + graph + ai + expert; `js/expert-client.js` sends the view, gets the move; app's computer turn becomes async with a **stale guard** (the game's move counter / Undo / new game changes the key → the answer is dropped), falls back to Hard on timeout or error; the worker is versioned `?v=N` with the engine.
 
-**Ranked:** 1. D then E (D ships alone if it wins). 2. D alone if the net never beats playouts. Never A or B as the main path.
-
-## The build, step by step
-**What it sees (only through `view`):** routes and owners, face-up cards, deck/discard sizes, my hand and tickets, rivals' hand counts. **Card counting:** face-up cards a rival takes are known until spent. **Rival tickets:** weight every possible ticket by how well the rival's claims fit its cheapest path (`Play.guess` made Bayesian: an ignored path loses weight each turn); near-uniform early.
-
-**Decisions:** draw (each face-up colour, locomotive, blind), claim (route + payment), draw tickets and which to keep, station, tunnel pay. Blocking isn't separate: a claim that cuts a rival's likely path scores well in playouts.
-
-**Search (Expert v1):** candidates = Hard's top ~6 claims, every distinct draw, tickets (when Hard's knobs allow), each keep-set. For each of N re-deals (unseen cards shuffled into rival hands and deck, rival tickets sampled from the weights), play each candidate to the end with lightly randomized Hard for every seat; score **1 win, ½ tie, 0 loss**. Successive halving drops bad candidates early; a two-card draw is one combined choice.
-
-**Fast simulator:** copy-free engine for playouts (typed arrays, undo instead of copy), checked move-for-move against `engine.js`.
-
-**Value net (Expert v2):** small per-map net (~50–150k weights, ≤ 0.5 MB int8), output = win chance per seat; cuts playouts after ~10 turns. Label = the final **win/loss**, never points.
-
-**League:** self 70%; older Experts, frozen Hard, HoardCards, Long-Route, Hungry, Blocker 30%.
-
-**Compute (reasoned from measured speed, runner core ≈ laptop core):** 20 jobs × 4 cores. Plain Hard self-play ≈ 1,900 games/s (1 M games in ~10 min). Expert vs Expert at 0.3 s a decision ≈ 40 s a game → ~7,000 games/hour, ~40,000 per 6 h run. A 4,000-game arena vs Hard ≈ 20 min. Laptop only builds and spot-checks (≤ 3 processes).
-
-**Phone:** Worker with a fixed 1 s budget; laptop Node first, then WebKit at 393 px.
-
-**First:** **USA 2p**, then USA 3–5p (fair share 33/25/20%), then Europe (stations, tunnels, ferries), then the rest.
-
-## Derived inputs (hand-made features)
-Decision (12-15): the net gets **raw state and derived numbers**, computed by the site's own code (`js/graph.js`, `js/odds.js`, `js/ai.js`) so training and page match exactly. Costs measured 12-15 on 40 USA 2p mid-game positions (after 60 moves, 2.4 tickets held), laptop Node; phone assumed 2–3× slower.
+## Derived inputs (for the phase-2 evaluator / net)
+Decision (12-15): the evaluator gets **raw state and derived numbers**, computed by the site's own code (`js/graph.js`, `js/odds.js`, `js/ai.js`) so training and page match exactly. Costs measured 12-15 on 40 USA 2p mid-game positions, laptop Node; phone assumed 2–3× slower.
 
 | Feature (per seat where it applies) | Kind | Code | Cost per eval |
 |---|---|---|---|
 | Cars still needed per ticket (cheapest path on the current board), done flag | exact | `G.shortest` + `O.costFn` | **82 µs** (all held tickets) |
 | Cars + claims for my whole ticket plan | exact | `G.plan` | **157 µs** |
-| Ticket finish chance | estimate | `O.ticketChances` | **1.4 ms** at 20 samples, 9.2 ms at the site's 200 → too slow per leaf; use at the root only, or a 0-sample turns-vs-turns-left ratio (≈ the 82 µs above) |
-| Cards needed per colour vs held | exact | `ai.js cardNeed` on the plan | ~10 µs (reasoned, arithmetic) |
-| Face-up / deck colour odds from card counting | exact | new, small (counts) | ~5 µs (reasoned) |
-| Rivals' likely tickets (top weights + their remaining cars) | estimate | `Play.guess` logic, moved into `odds.js` | **1.6 ms** per rival for every deck ticket → once per turn, updated incrementally, not per leaf |
+| Ticket finish chance | estimate | `O.ticketChances` | **1.4 ms** at 20 samples → root only, or a 0-sample turns ratio |
+| Cards needed per colour vs held | exact | `ai.js cardNeed` | ~10 µs (reasoned) |
+| Rivals' likely tickets | estimate | Expert's `ticketWeights` | once per turn, not per leaf |
 | Cars left, turns left, last-round flag | exact | state | ~0 |
-| Longest-route length and standing | exact | `G.longestTrail` | **29 µs** (both seats) |
-| Hard's opinion: its chosen move + plan cost | opinion (net may override) | `AI.choose` | **99 µs** |
+| Longest-route length and standing | exact | `G.longestTrail` | **29 µs** |
+| Hard's opinion: its chosen move + plan cost | opinion | `AI.choose` | **99 µs** |
 
-Per-leaf set (all but the two slow ones) ≈ **0.4 ms** laptop → ~1 ms phone → ~1,000 leaves per phone-second: enough. The two slow ones are computed once per real turn and passed down.
+Per-leaf set ≈ **0.4 ms** laptop. **Ablation (phase 2):** raw only vs raw + derived, same data and compute; keep the arena winner (≥ 2,000 games).
 
-**Ablation (part of phase 3):** train two nets on the same compute and data — raw only vs raw + derived — and compare arena strength (4,000 games each vs frozen Hard and head-to-head) and how fast each reaches its plateau. Keep what measures better; drop any single feature whose removal costs nothing measurable.
+## Knobs, styles, milestones (built in from phase 1)
+**What reaches the menu is Tim's call; nothing on the site changes from this except the one "Expert" level.**
+- **Knobs:** `budget` (playouts a decision), `slip` (chance of the runner-up when close), `style`, plus `lead` (deviation threshold) and `beta` (ticket-guess sharpness). Max difficulty = gated budget, slip 0, neutral. Knob string `b24/s0/neutral`.
+- **Styles** only change which extra candidates are considered (the choice is still by wins): *neutral*, *blocker* (adds the longest claim next to a rival's track), *long* (adds more long claims). Each style must still beat Hard before it is offered.
+- **Milestones, not every checkpoint:** a few in `data/expert-milestones.json` (frozen Hard, v1.0, later nets at big steps), each with its knob string, commit and gate results. They double as difficulty levels later.
+
+## Tracking
+1. **Build tag per computer seat**, e.g. `expert@v1.0/b24/s0/neutral`, `hard@main`, kept in the game log (`TTRProfile.details` → `tags`, additive, no kit change). Arena JSON carries the same tags per table entry.
+2. **Computer scoreboard:** each gate run writes `docs/strength/<date>-<name>.json` (tags, games, wins per entry and per seat, 95% intervals, seeds, commit) + a line in `docs/ai-strength.md`.
+3. **Tim vs computer:** his game log by build tag vs fair share; challenge games separate. How it shows on the site: Tim's call; default nothing new on screen.
+
+## Bench and gates (how "better" is measured)
+- **Arena** `tests/arena.js`: tables of `file:level[:knobs]` per seat (`spec*k` repeats), 2–5 players, one map/deck per run, deals seeded, the table rotated through the seats so seats and first player are shared out exactly. Wins from `result.tied` (1/k each). Wilson 95% intervals per entry. `--range a b --json out` for one Actions job; `tests/arena-merge.js` sums jobs and recomputes Wilson; refuses mixed tables/seeds/overlapping ranges.
+- **Actions** `.github/workflows/arena.yml`: `workflow_dispatch`, plus a push to `arena-run/<name>` with `.github/arena-run.json` (dispatch needs the file on main); ≤ 10 jobs a run, one merged report in the run summary. Temporary run branches are deleted after.
+- **Seeds:** tuning and experiments use seed 1–99; **gates use seed 1000+** (never tuned on); a gate wave that fails is reported, **no retry-until-pass**: a re-run only after a principled change, on a new seed.
+- **Exploiters** (`tests/bots/`, rewritten from descriptions, all built on frozen Hard's parts): *HoardCards* (draws until ~20 turns or a rival runs low, then longest routes), *Blocker* (claims the open route next to a rival's track that most lengthens its detour), *Long-Route* (always the longest claimable route), *Hungry* (keeps every offered ticket, draws more whenever its plan is done), *Always-blind* (never takes a face-up card).
+
+**Gates for Expert v1 (all at the gated budget, neutral, slip 0):**
+1. **USA 2p vs frozen Hard:** ≥ 4,000 games, 95% interval clear of 50%. Waves of 4,000 until clear or 12,000, then stop and report.
+2. **USA 3p and 4p vs frozen Hard:** one Expert vs Hards, lower bound > fair share (33.3 / 25%); 3,000 a wave, up to 9,000.
+3. **Real table:** one Hard vs Experts (3p: Hard + 2 Experts; 2p is gate 1), Hard's upper bound < fair share; each exploiter alone vs Expert (2p, 1,000 games) upper bound < 50%, and one exploiter vs 2 Experts (3p) upper bound < 33.3%.
+4. **Other maps, 2p vs frozen Hard:** 1,000 games each, interval clear of 50%. A map that fails keeps Expert → Hard on that map (said in the level note), no silent change.
+5. **Tests:** fairness (Expert's move is the same for two states that differ only in what its seat can't see: rivals' hands and tickets, deck order, tickets returned to the deck bottom); no-gang-up (label swap); legal moves on every map; HARD unchanged.
+6. **Speed:** ≤ 1.5 s a move p95 in WebKit 393 px (Worker) on the laptop; `speed.html` for Tim's iPhone (not blocking: it needs his phone).
 
 ## Phases (each ships on its own, or ships nothing)
-**0. Bench.** HoardCards, Long-Route, Hungry, Blocker rewritten in `tests/partners.js`; arena gets mixed tables (3–5p) and an Actions workflow per map. *Done when:* frozen Hard vs each partner per map is in `docs/ai-strength.md`, repeatable from one command, workflow green. If Hard loses to HoardCards, that alone is a finding for Tim.
+**0. Bench.** Frozen Hard confirmed; exploiters; arena JSON + merge + workflow; runs: frozen vs frozen (fair split), each exploiter vs frozen Hard (2p, and HoardCards/Blocker at 3p), runner speed, Expert prototype cost per decision. *Done when:* results below and in `docs/ai-strength.md` + `docs/strength/*.json`.
 
-**1. Fast simulator + guesser.** *Done when:* 10,000 seeded games identical move-for-move to `engine.js`; playouts ≥ 10× faster (measured); the guesser has a rival's real ticket in its top 5 more often than the coverage-only guess (2,000 games).
+**1. Expert v1 (search).** As "How Expert decides". *Done when:* gates 1–6. **Site work to ship:** "Expert" in the level menu (`app.js` LEVELS / LEVEL_NAME); computer turn async via the Worker with a stale guard (`app.js` ~1144 runs computers synchronously today); the online level picker keeps Easy/Medium/Hard only and an Expert seat online plays Hard (`online-game.js` 46 maps it via ai.js); `ai.js` maps 'expert' → Hard for any synchronous caller (it used to fall to Medium: ai.js 286); profile levels/ranking (`profile-ttr.js` 7–12, 42); the strength note (`app.js` ~1590); build tag in the game log; `speed.html`; milestone file. If a gate fails: research how others did that step (sources here), at most 2 principled changes, re-run on fresh gate seeds; still failing → report honestly, ship nothing.
 
-**2. Expert v1 (search, USA 2p).** *Done when:* ≥ 4,000 games vs frozen Hard, 95% interval clear of 50%; ≥ 1,000 vs each partner, all clear of 50%; ≤ 1.5 s a move in WebKit at 393 px (Worker); hole check (HoardCards, Blocker, always-blind) passes. Same test at 3–5p (clear of fair share) and per map before each map is switched on.
+**2. Evaluator / value net (USA 2p first).** Truncated playouts scored by the derived features (evaluator first, ~0.4 ms a leaf), then a small net (raw + derived inputs, win chance per seat, ≤ 0.5 MB) trained on Actions self-play, label = winner only. Memory for returned tickets and face-up card counting. *Done when:* beats v1 over 4,000 games at the same phone time and clears phase 1's bars.
 
-**3. Value net (USA 2p) + derived-inputs ablation.** *Done when:* the net's win prediction beats a score-only baseline on held-out games; the ablation above is run and reported; net-cut search beats v1 over 4,000 games at the same phone time; download ≤ 1 MB.
+**3. League + other maps / counts.** Self 70%; older Experts, frozen Hard, exploiters 30%. Repeat per map/player count. *Gate per net:* beats the previous best (≥ 2,000 games) and not worse vs frozen Hard and exploiters.
 
-**4. League + other maps.** Repeat 3 per map/player count. *Done when:* each passes phase 2's test vs frozen Hard and vs the previous Expert.
+**4. Real world.** Tim's challenge log vs Expert; any game he wins is replayed to find the losing move.
 
-**5. Real world.** Tim's challenge log vs Expert; any game he wins is replayed to find the losing move.
+## Phase 0 results (measured 2026-12-15; JSON in `docs/strength/2026-12-15-phase0-*.json`)
+- **Frozen Hard vs frozen Hard, USA 2p, 4,000 games on Actions (seed 1000): 50.0% (48.5–51.5).** Hard is deterministic, so identical bots split exactly; first seat 50.6%. The arena is fair.
+- **Exploiters vs frozen Hard, USA 2p, 1,000 games each (laptop, seed 3):** **HoardCards 64.4% (61.4–67.3)**, Always-blind 46.7%, Blocker 31.4%, Long-Route 21.8%, Hungry 20.3%. At 3p (1,500 games, Actions): HoardCards 41.6% vs fair 33.3%, Blocker 7.4%. Europe 2p: HoardCards 53.0% (50.0–56.1).
+- **Finding for Tim: Hard has a hole: a bot that only collects cards for ~20 turns and then builds beats it 64% of the time** (Õunmaa's 85% was against weaker bots). Hoarding turns 12/16/20/25/30 (600 games, tuning seed 5): 52/56/62/65/44%. Cause (reasoned): Hard judges the time left by trains spent, so against a hoarder it thinks the game is long, keeps drawing tickets, and is caught when the hoarder spends its hand fast.
+- **Runner speed:** an Actions process plays Hard 77 games/s (laptop ~23–25 under today's load) and Expert b32 3.3× the laptop's rate (0.26 vs 0.078 games/s per process, same 60 games, same result 80%: runs are exactly repeatable across machines).
+- **Expert cost (prototype, b32 = 32 playouts a decision):** laptop Node 209 ms mean, p95 ≤ 1 s under load; runner 59 ms mean. **WebKit at 393 px (laptop, stand-in for an iPhone), b48, 79 real positions through the Worker (`speed.html`): median 261 ms, p95 655 ms, slowest 1.31 s.**
+- **What the prototype taught (changes folded into "How Expert decides"):**
+  1. Plain search on Hard lost badly (10–20% vs Hard, 20 games each, tuning seeds): sampled worlds give rivals random tickets and random hands, so rivals look weak (world estimate of the mover's win chance 0.63–0.69 vs 0.37 real over 30 positions; with the rivals' true tickets 0.41–0.45). Even with the true tickets (an "oracle" check) it lost 10%: the search kept choosing "draw now, claim later", which only looks safe because sampled rivals rarely want the same route. **Fixes:** never search "wait" moves (draw or tickets) against a base move that claims; deviate from the base move only on a paired lead ≥ 2 standard errors; public card counting (`p.seen`, face-up cards taken and not yet spent) for rival hands; rival-ticket weights sharpened (beta 6: probability mass on a true ticket 0.04 uniform → 0.13–0.21).
+  2. **Expert's own base policy is a hoarding Hard** (22 turns): alone it beats frozen Hard 66.2% (600 games, seed 5). With the search on top (b32), 80% on the same 60 deals where the base alone got 70% (a first sign; gates decide).
+
+## Phase 1 results (measured 2026-12-15 on GitHub Actions; JSON in `docs/strength/2026-12-15-gate-*.json`)
+**Gated budget: 16 playouts a move (`b16/s0/neutral`, commit 6aa77d6).** Tuning (seed 7, 1,000 games each, USA 2p vs frozen Hard): b16 75.4%, b48 83.5%; vs HoardCards b0 52.8%, b48 70.5% (opponent model off: 69.1%, so it stays on). b16 was the smallest budget tried and passed every gate on the first wave, so it ships. **All gates passed on the first wave, no re-runs:**
+
+| Gate | Games | Result (95% interval) | Bar |
+|---|---|---|---|
+| 1. USA 2p vs frozen Hard (seed 1101) | 4,000 | **Expert 74.1% (72.7–75.4)**, 127.5 v 103.4 points | clear of 50% |
+| 2. USA 3p, Expert vs 2 Hard (1201) | 3,000 | **52.6% (50.8–54.4)** | > 33.3% |
+| 2. USA 4p, Expert vs 3 Hard (1301) | 3,000 | **46.8% (45.1–48.6)** | > 25% |
+| 3. Hard vs 2 Experts, 3p (1401) | 1,500 | Hard 12.5% (11.0–14.3) | upper < 33.3% |
+| 3. Exploiters vs Expert, 2p (1501–1505) | 1,000 each | HoardCards 40.2% (37.2–43.3), Always-blind 17.6%, Blocker 16.0%, Long-Route 7.7%, Hungry 7.4% | upper < 50% |
+| 3. HoardCards vs 2 Experts, 3p (1601) | 1,002 | HoardCards 26.4% (23.8–29.3) | upper < 33.3% |
+| 4. Other maps 2p vs Hard (1701–1705) | 1,000 each | Europe 64.8% (61.8–67.7), Germany 57.5% (54.4–60.5), Switzerland 68.6%, Nordic 64.2%, India 70.9% | clear of 50% |
+| 5. Tests | 125 | all pass (114 before Expert) | fairness, no gang-up, legal on 6 maps, HARD unchanged |
+| 6. Speed, WebKit 393 px via the Worker (laptop) | 79 moves | median 56 ms, p95 139 ms, slowest 339 ms | p95 ≤ 1.5 s |
+
+- Seat order matters a little in 3p: in HoardCards + 2 Experts, the Expert sitting right after HoardCards won 39.6%, the other 34.0% (the arena keeps seat order cyclic). Not a gang-up (the label-swap test passes); a position effect.
+- Runner cost at b16: 45 ms a decision (USA 2p), Germany 145 ms (biggest map); Germany's phone speed is **reasoned** (~3× USA, still far under 1.5 s), not measured.
+- **Not verified:** a real iPhone (`speed.html` needs Tim's phone); Expert's play under house rules (ungated, as planned).
+- **Headroom (for Tim):** b48 is ~8 points stronger vs Hard (83.5% vs 75.4%) and still fits the speed limit (WebKit p95 655 ms); the plan's rule picks the smallest passing budget, so v1 ships b16.
+
+## Compute (reasoned; replaced by phase 0's measured numbers)
+One Expert seat ≈ 65 decisions a game; at ~0.3 s a decision ≈ 20 s a game. 4,000 games ≈ 22 CPU-hours ≈ 4 job-hours on 4-core runners (~25 min wall on 10 jobs). Phase 1 total (gates 1–4, ~25,000 games, real tables with 2 Experts) ≈ ~250 CPU-hours ≈ 60 job-hours, about one wave of 10 jobs. Laptop only builds and spot-checks (≤ 2 heavy processes).
+
+## Options (ranked)
+**D** determinized search with Hard playouts, win-only score (v1, ships alone). **E** = D + evaluator / value net + league (phases 2–3). **C** tune Hard's knobs more: side quest. **A** outside engine/bot (nothing strong; best code unlicensed) and **B** plain PPO (Tufts failed; Yang shrank the map): no.
 
 ## Expected strength (reasoned)
-Vs Hard at 2p: 65–80% for v1, higher with the net. The deck adds real luck, so no computer wins every game; "can't keep a winning record" is the realistic target.
+Vs Hard at 2p: v1 55–70% (search on the same policy usually gains a few to ~15 points; ticket guessing caps it), higher with the evaluator. The deck adds real luck, so no computer wins every game; "can't keep a winning record" is the target.
 
 ## How this could be wrong
-- **Hard as playout policy** may hide strategies Hard never plays (hoarding, late tickets); the partners and the net are the fix — measure.
-- **Ticket guessing** may mislead early; sample near-uniform until rivals have built.
-- **Speed:** the 10× simulator and phone speed are guesses until measured; with ~50 playouts a move v1 may not beat Hard. Runner core speed is assumed.
-- **Derived inputs** could make the net copy Hard's opinion; the ablation catches it.
+- **Strategy fusion / wrong ticket guesses:** worlds with mis-guessed rival tickets make rivals look weaker than they are, so the search can feel safe and drift. Mitigation: deviate from Hard only on a paired lead; an **oracle check** (true rival tickets) shows how much better guessing could gain.
+- **Hard as playout policy** hides strategies Hard never plays (hoarding, late tickets); exploiters and later the net are the fix — measured.
+- **Speed:** phone timing unmeasured until `speed.html`; WebKit-on-laptop is a stand-in.
 - **4–5 players** are noisy: thousands of games per count, so fewer maps at first.
 - The 85% HoardCards figure is 100 games vs weak bots, not vs our Hard.
 
 ## Deliberately NOT planned
-Copying unlicensed code (Silva, dandob1, geckods, ss2cp, JMooreo). Plain PPO from scratch. Kaggle or paid compute. Expert in online rooms (later). Replacing Hard. One net for all maps. House rules in Expert's first release.
+Copying unlicensed code (Silva, dandob1, geckods, ss2cp, JMooreo). Plain PPO from scratch. Kaggle or paid compute. Expert in online rooms (later). Replacing Hard. One net for all maps. House rules in Expert's first gates (Expert plays them, ungated). A 10× copy-free simulator in v1 (measured: not 10×).
 
-## Questions for Tim (recommended answers)
-a. Name for the new top level? · recommended: **"Expert"** (yours to change).
-b. USA 2-player first, then 3–5 players, then other maps one at a time? · recommended: **yes**.
-c. Credit line for ideas (Õunmaa thesis, Silva et al., willdzeng BSD-3)? · recommended: **yes, in the repo only** (a NOTICE file).
-d. Train on free GitHub Actions (public repo, $0)? · recommended: **yes**; no Kaggle.
-e. Go on phases 0–1? · waiting for your "go".
+## Questions for Tim
+a. Name "Expert"? · **answered: yes.**
+b. USA 2-player first, then 3–5 players, then other maps one at a time? · **done that way (recommended).**
+c. Credits in the repo only (NOTICE: Õunmaa thesis, Silva et al., willdzeng BSD-3)? · **answered: yes.**
+d. Free GitHub Actions (public repo, $0), no Kaggle? · **answered: yes.**
+e. Go on phases 0–1? · **answered: go given 12-15.**
+f. Which knobs/styles reach the menu, and how tracking shows on the site? · open; default nothing new on screen besides "Expert".

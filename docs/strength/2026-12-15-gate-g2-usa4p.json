@@ -1,0 +1,167 @@
+{
+ "kind": "ttr-arena-merged",
+ "version": 1,
+ "commit": "08db42f",
+ "date": "2026-12-15T13:34:27.989Z",
+ "map": "usa",
+ "deck": null,
+ "table": [
+  "js/expert.js:expert",
+  "tests/baseline-ai.js:hard",
+  "tests/baseline-ai.js:hard",
+  "tests/baseline-ai.js:hard"
+ ],
+ "tags": [
+  "expert@v1.0/b16/s0/neutral",
+  "hard@2026-12-frozen",
+  "hard@2026-12-frozen",
+  "hard@2026-12-frozen"
+ ],
+ "players": 4,
+ "options": {},
+ "seed": 1301,
+ "games": 3000,
+ "gameRanges": [
+  [
+   0,
+   1000
+  ],
+  [
+   1000,
+   2000
+  ],
+  [
+   2000,
+   3000
+  ]
+ ],
+ "deals": [
+  130103903,
+  130104652
+ ],
+ "jobs": 3,
+ "procsPerJob": [
+  4
+ ],
+ "cpuSeconds": 13789,
+ "slowestJobSeconds": 1230.4,
+ "gamesPerSecPerProc": 0.218,
+ "hosts": [
+  "Intel(R) Xeon(R) 6975P-C",
+  "AMD EPYC 9V74 80-Core Processor",
+  "INTEL(R) XEON(R) PLATINUM 8573C"
+ ],
+ "raw": {
+  "games": 3000,
+  "wins": 1405,
+  "ties": 1,
+  "pts": 352791,
+  "other": 304034.3333333333,
+  "ms": 13558307.459321002,
+  "dec": 175133,
+  "slow": 652.879863,
+  "bySeat": [
+   [
+    353,
+    750
+   ],
+   [
+    343,
+    750
+   ],
+   [
+    364,
+    750
+   ],
+   [
+    345,
+    750
+   ]
+  ],
+  "entryWins": [
+   1405,
+   536.5,
+   526.5,
+   532
+  ],
+  "entryPts": [
+   352791,
+   302788,
+   303967,
+   305348
+  ],
+  "seatWins": [
+   756,
+   752,
+   782.5,
+   709.5
+  ],
+  "hist": [
+   66378,
+   8367,
+   17826,
+   20364,
+   55256,
+   6930,
+   12,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "report": {
+  "map": "usa",
+  "table": "js/expert.js:expert vs 3 x tests/baseline-ai.js:hard",
+  "players": 4,
+  "games": 3000,
+  "wins": 1405,
+  "winRate": "46.8%",
+  "interval95": "45.1% to 48.6%",
+  "fairShare": "25.0%",
+  "sharedWins": 1,
+  "avgPoints": 117.6,
+  "avgPointsOthers": 101.3,
+  "bySeat": "47.1% 45.7% 48.5% 46.0%",
+  "msPerDecision": 77.42,
+  "p95Decision": "<= 250 ms",
+  "slowestDecisionMs": 652.9,
+  "entries": [
+   {
+    "entry": 0,
+    "spec": "js/expert.js:expert",
+    "wins": 1405,
+    "winRate": "46.8%",
+    "interval95": "45.1% to 48.6%",
+    "avgPoints": 117.6
+   },
+   {
+    "entry": 1,
+    "spec": "tests/baseline-ai.js:hard",
+    "wins": 536.5,
+    "winRate": "17.9%",
+    "interval95": "16.6% to 19.3%",
+    "avgPoints": 100.9
+   },
+   {
+    "entry": 2,
+    "spec": "tests/baseline-ai.js:hard",
+    "wins": 526.5,
+    "winRate": "17.5%",
+    "interval95": "16.2% to 19.0%",
+    "avgPoints": 101.3
+   },
+   {
+    "entry": 3,
+    "spec": "tests/baseline-ai.js:hard",
+    "wins": 532,
+    "winRate": "17.7%",
+    "interval95": "16.4% to 19.1%",
+    "avgPoints": 101.8
+   }
+  ],
+  "winsBySeat": "25.2% 25.1% 26.1% 23.6%"
+ }
+}

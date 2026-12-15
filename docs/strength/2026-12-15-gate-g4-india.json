@@ -1,0 +1,128 @@
+{
+ "kind": "ttr-arena-merged",
+ "version": 1,
+ "commit": "8e6b315",
+ "date": "2026-12-15T13:42:34.027Z",
+ "map": "india",
+ "deck": null,
+ "table": [
+  "js/expert.js:expert",
+  "tests/baseline-ai.js:hard"
+ ],
+ "tags": [
+  "expert@v1.0/b16/s0/neutral",
+  "hard@2026-12-frozen"
+ ],
+ "players": 2,
+ "options": {},
+ "seed": 1705,
+ "games": 1000,
+ "gameRanges": [
+  [
+   0,
+   500
+  ],
+  [
+   500,
+   1000
+  ]
+ ],
+ "deals": [
+  170505115,
+  170505614
+ ],
+ "jobs": 2,
+ "procsPerJob": [
+  4
+ ],
+ "cpuSeconds": 4370,
+ "slowestJobSeconds": 604.4,
+ "gamesPerSecPerProc": 0.229,
+ "hosts": [
+  "AMD EPYC 9V74 80-Core Processor",
+  "INTEL(R) XEON(R) PLATINUM 8573C"
+ ],
+ "raw": {
+  "games": 1000,
+  "wins": 709,
+  "ties": 0,
+  "pts": 123059,
+  "other": 108656,
+  "ms": 4313427.709627,
+  "dec": 65500,
+  "slow": 876.564908,
+  "bySeat": [
+   [
+    361,
+    500
+   ],
+   [
+    348,
+    500
+   ]
+  ],
+  "entryWins": [
+   709,
+   291
+  ],
+  "entryPts": [
+   123059,
+   108656
+  ],
+  "seatWins": [
+   513,
+   487
+  ],
+  "hist": [
+   22796,
+   4293,
+   9667,
+   9837,
+   17278,
+   1613,
+   11,
+   5,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "report": {
+  "map": "india",
+  "table": "js/expert.js:expert vs 1 x tests/baseline-ai.js:hard",
+  "players": 2,
+  "games": 1000,
+  "wins": 709,
+  "winRate": "70.9%",
+  "interval95": "68.0% to 73.6%",
+  "fairShare": "50.0%",
+  "sharedWins": 0,
+  "avgPoints": 123.1,
+  "avgPointsOthers": 108.7,
+  "bySeat": "72.2% 69.6%",
+  "msPerDecision": 65.85,
+  "p95Decision": "<= 250 ms",
+  "slowestDecisionMs": 876.6,
+  "entries": [
+   {
+    "entry": 0,
+    "spec": "js/expert.js:expert",
+    "wins": 709,
+    "winRate": "70.9%",
+    "interval95": "68.0% to 73.6%",
+    "avgPoints": 123.1
+   },
+   {
+    "entry": 1,
+    "spec": "tests/baseline-ai.js:hard",
+    "wins": 291,
+    "winRate": "29.1%",
+    "interval95": "26.4% to 32.0%",
+    "avgPoints": 108.7
+   }
+  ],
+  "winsBySeat": "51.3% 48.7%"
+ }
+}

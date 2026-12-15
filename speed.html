@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ticket to Ride · Expert speed test</title>
+<meta name="theme-color" content="#0f1117">
+<link rel="stylesheet" href="css/table.css?v=15">
+<link rel="stylesheet" href="css/style.css?v=26">
+<style>
+  body { padding: 16px; }
+  .sp { max-width: 520px; margin: 0 auto; }
+  .sp h1 { font-size: 18px; margin: 0 0 6px; }
+  .sp table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  .sp td { padding: 4px 0; } .sp td.num { text-align: right; }
+  .sp .row { display: flex; gap: 8px; margin-top: 10px; } .sp .grow { flex: 1; }
+</style>
+<script src="js/graph.js?v=15"></script>
+<script src="js/engine.js?v=23"></script>
+<script src="js/ai.js?v=23"></script>
+<script src="js/expert.js?v=1"></script>
+</head>
+<body>
+<!-- Expert speed test (docs/expert-computer-plan.md, phase 1): times real Expert moves in the same Web Worker the game
+     uses, on whatever device opens this page. The positions come from fixed computer games (USA, 2 players), so every
+     device times the same moves. -->
+<div class="sp">
+  <h1>Expert speed test</h1>
+  <div class="small muted" id="dev"></div>
+  <div class="row"><button class="btn primary grow" id="go" disabled>Loading…</button></div>
+  <div class="small muted" id="prog" style="margin-top:8px"></div>
+  <table class="small" id="out" hidden>
+    <tr><td>Moves timed</td><td class="num" id="n"></td></tr>
+    <tr><td>Typical (median)</td><td class="num" id="p50"></td></tr>
+    <tr><td>95% under</td><td class="num" id="p95"></td></tr>
+    <tr><td>Slowest</td><td class="num" id="max"></td></tr>
+    <tr><td>Limit</td><td class="num">1500 ms</td></tr>
+  </table>
+</div>
+<script>
+'use strict';
+(function () {
+  const T = window.TTR, AI = window.TTRAI;
+  const WORKER = 'js/expert-worker.js?graph=15&engine=23&ai=23&expert=1';
+  const $ = s => document.querySelector(s);
+  $('#dev').textContent = navigator.userAgent.replace(/^Mozilla\/5\.0 /, '');
+  let map = null;
+  fetch('maps/usa.json?v=23').then(r => r.json()).then(m => { map = T.register(m); $('#go').disabled = false; $('#go').textContent = 'Start'; });
+  // fixed games (Hard plays every seat); every first action of seat 0 and its ticket choices are timed
+  function positions(games) {
+    const out = [];
+    for (let g = 0; g < games; g++) {
+      let s = T.newGame(map, { seed: 7000 + g, seats: [{ name: 'A', kind: 'cpu', level: 'hard' }, { name: 'B', kind: 'cpu', level: 'hard' }] });
+      while (s.phase !== 'over') {
+        const p = s.phase === 'setup' ? s.players.findIndex(q => q.pending) : s.turn;
+        if (p === 0 && (s.players[0].pending || (s.phase === 'main' && !s.drew && !s.pendingTunnel))) out.push(T.view(s, 0));
+        s = T.apply(s, AI.choose(T.view(s, p), p, 'hard')); s.log.length = 0;
+      }
+    }
+    return out;
+  }
+  const q = (a, f) => a[Math.min(a.length - 1, Math.floor(f * a.length))];
+  $('#go').addEventListener('click', async () => {
+    $('#go').disabled = true; $('#out').hidden = true; $('#prog').textContent = 'Preparing moves…';
+    await new Promise(r => setTimeout(r, 30));
+    const list = positions(2), w = new Worker(WORKER), times = [];
+    let k = 0;
+    const ask = (v, first) => new Promise((res, rej) => { const t0 = performance.now(); w.onmessage = ev => (ev.data.error ? rej(new Error(ev.data.error)) : res(performance.now() - t0)); w.postMessage({ id: ++k, view: v, seat: 0, seed: k, capMs: 60000, map: first ? map : null }); });
+    try {
+      for (let i = 0; i < list.length; i++) {
+        times.push(await ask(list[i], i === 0));
+        if (i % 5 === 0) $('#prog').textContent = `Timing ${i + 1} of ${list.length}…`;
+      }
+    } catch (e) { $('#prog').textContent = 'Error: ' + e.message; $('#go').disabled = false; w.terminate(); return; }
+    w.terminate();
+    times.sort((a, b) => a - b);
+    const ms = x => Math.round(x) + ' ms';
+    $('#n').textContent = times.length; $('#p50').textContent = ms(q(times, 0.5)); $('#p95').textContent = ms(q(times, 0.95)); $('#max').textContent = ms(times[times.length - 1]);
+    $('#out').hidden = false; $('#prog').textContent = q(times, 0.95) <= 1500 ? 'Within the limit.' : 'Over the limit.';
+    $('#go').disabled = false; $('#go').textContent = 'Run again';
+    window.__speed = { n: times.length, p50: q(times, 0.5), p95: q(times, 0.95), max: times[times.length - 1] };
+  });
+})();
+</script>
+</body>
+</html>

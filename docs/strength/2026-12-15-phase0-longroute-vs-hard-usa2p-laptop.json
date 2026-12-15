@@ -1,0 +1,122 @@
+{
+ "kind": "ttr-arena",
+ "version": 1,
+ "commit": "4f75e56",
+ "date": "2026-12-15T11:33:19.863Z",
+ "map": "usa",
+ "deck": null,
+ "table": [
+  "tests/bots/longroute.js:hard",
+  "tests/baseline-ai.js:hard"
+ ],
+ "tags": [
+  "longroute@2026-12",
+  "hard@2026-12-frozen"
+ ],
+ "players": 2,
+ "options": {},
+ "seed": 3,
+ "totalGames": 1000,
+ "gameRange": [
+  0,
+  1000
+ ],
+ "deals": [
+  300009,
+  300508
+ ],
+ "procs": 2,
+ "seconds": 14.6,
+ "gamesPerSec": 68.353,
+ "gamesPerSecPerProc": 34.176,
+ "host": {
+  "platform": "win32",
+  "cpus": 12,
+  "cpu": "AMD Ryzen 5 PRO 5675U with Radeon Graphics     ",
+  "node": "v24.18.0",
+  "runner": false
+ },
+ "raw": {
+  "games": 1000,
+  "wins": 218,
+  "ties": 0,
+  "pts": 85693,
+  "other": 113645,
+  "ms": 11459.928500000007,
+  "dec": 63192,
+  "slow": 17.9944,
+  "bySeat": [
+   [
+    109,
+    500
+   ],
+   [
+    109,
+    500
+   ]
+  ],
+  "entryWins": [
+   218,
+   782
+  ],
+  "entryPts": [
+   85693,
+   113645
+  ],
+  "seatWins": [
+   500,
+   500
+  ],
+  "hist": [
+   63190,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "report": {
+  "map": "usa",
+  "table": "tests/bots/longroute.js:hard vs 1 x tests/baseline-ai.js:hard",
+  "players": 2,
+  "games": 1000,
+  "wins": 218,
+  "winRate": "21.8%",
+  "interval95": "19.4% to 24.5%",
+  "fairShare": "50.0%",
+  "sharedWins": 0,
+  "avgPoints": 85.7,
+  "avgPointsOthers": 113.6,
+  "bySeat": "21.8% 21.8%",
+  "msPerDecision": 0.18,
+  "p95Decision": "<= 10 ms",
+  "slowestDecisionMs": 18,
+  "entries": [
+   {
+    "entry": 0,
+    "spec": "tests/bots/longroute.js:hard",
+    "wins": 218,
+    "winRate": "21.8%",
+    "interval95": "19.4% to 24.5%",
+    "avgPoints": 85.7
+   },
+   {
+    "entry": 1,
+    "spec": "tests/baseline-ai.js:hard",
+    "wins": 782,
+    "winRate": "78.2%",
+    "interval95": "75.5% to 80.6%",
+    "avgPoints": 113.6
+   }
+  ],
+  "winsBySeat": "50.0% 50.0%"
+ }
+}

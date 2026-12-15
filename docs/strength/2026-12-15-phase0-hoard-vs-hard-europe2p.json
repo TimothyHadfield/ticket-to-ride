@@ -1,0 +1,123 @@
+{
+ "kind": "ttr-arena-merged",
+ "version": 1,
+ "commit": "cf79ce8",
+ "date": "2026-12-15T11:55:24.312Z",
+ "map": "europe",
+ "deck": null,
+ "table": [
+  "tests/bots/hoard.js:hard",
+  "tests/baseline-ai.js:hard"
+ ],
+ "tags": [
+  "hoard@2026-12",
+  "hard@2026-12-frozen"
+ ],
+ "players": 2,
+ "options": {},
+ "seed": 1000,
+ "games": 1000,
+ "gameRanges": [
+  [
+   0,
+   1000
+  ]
+ ],
+ "deals": [
+  100003000,
+  100003499
+ ],
+ "jobs": 1,
+ "procsPerJob": [
+  4
+ ],
+ "cpuSeconds": 38,
+ "slowestJobSeconds": 9.4,
+ "gamesPerSecPerProc": 26.596,
+ "hosts": [
+  "AMD EPYC 7763 64-Core Processor"
+ ],
+ "raw": {
+  "games": 1000,
+  "wins": 530.5,
+  "ties": 1,
+  "pts": 121671,
+  "other": 119600,
+  "ms": 16887.205693,
+  "dec": 66213,
+  "slow": 17.940094,
+  "bySeat": [
+   [
+    266,
+    500
+   ],
+   [
+    264.5,
+    500
+   ]
+  ],
+  "entryWins": [
+   530.5,
+   469.5
+  ],
+  "entryPts": [
+   121671,
+   119600
+  ],
+  "seatWins": [
+   501.5,
+   498.5
+  ],
+  "hist": [
+   66206,
+   7,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "report": {
+  "map": "europe",
+  "table": "tests/bots/hoard.js:hard vs 1 x tests/baseline-ai.js:hard",
+  "players": 2,
+  "games": 1000,
+  "wins": 530.5,
+  "winRate": "53.0%",
+  "interval95": "50.0% to 56.1%",
+  "fairShare": "50.0%",
+  "sharedWins": 1,
+  "avgPoints": 121.7,
+  "avgPointsOthers": 119.6,
+  "bySeat": "53.2% 52.9%",
+  "msPerDecision": 0.26,
+  "p95Decision": "<= 10 ms",
+  "slowestDecisionMs": 17.9,
+  "entries": [
+   {
+    "entry": 0,
+    "spec": "tests/bots/hoard.js:hard",
+    "wins": 530.5,
+    "winRate": "53.0%",
+    "interval95": "50.0% to 56.1%",
+    "avgPoints": 121.7
+   },
+   {
+    "entry": 1,
+    "spec": "tests/baseline-ai.js:hard",
+    "wins": 469.5,
+    "winRate": "46.9%",
+    "interval95": "43.9% to 50.0%",
+    "avgPoints": 119.6
+   }
+  ],
+  "winsBySeat": "50.1% 49.9%"
+ }
+}

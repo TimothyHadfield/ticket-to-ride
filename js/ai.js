@@ -283,7 +283,8 @@
   // ---------------------------------------------------------------- main decision
   function choose(v, seat, level, rand) {
     rand = rand || Math.random;
-    level = level === 'easy' || level === 'hard' ? level : 'medium';
+    // 'expert' is searched by js/expert.js (Worker); any caller that reaches here with it gets Hard, never Medium
+    level = level === 'easy' || level === 'hard' ? level : level === 'expert' ? 'hard' : 'medium';
     const legal = legalIn(v, seat);
     if (!legal.length) return null;
     const c = ctx(v, seat, level);
@@ -660,6 +661,8 @@
   function heat(map, deckId) { const m = compile(map), d = deckData(m, deckId), h = {}; for (let i = 0; i < m.R; i++) if (d.heat[i]) h[m.idOf[i]] = d.heat[i]; return h; }
   function planFor(c, ticketIdxs) { const p = plan(c, ticketIdxs); return { cost: p.trains, routes: p.routes.map(r => c.m.idOf[r]), failed: p.failed }; }
 
-  const api = { choose, explain, heat, chooseTickets: (c, level, rand) => chooseTickets(c, level, rand).keep, ctx, planFor, HARD };
+  // _x: Hard's parts, read-only, for js/expert.js and the test bots (no logic change; never write to HARD from outside)
+  const _x = { ctx, plan, cardNeed, claimable, bestPay, claimValue, claimRank, drawCard, holdScore, legalIn, mixLong, dijkstra, compile, deckData };
+  const api = { choose, explain, heat, chooseTickets: (c, level, rand) => chooseTickets(c, level, rand).keep, ctx, planFor, HARD, _x };
   if (isNode) module.exports = api; else root.TTRAI = api;
 })(typeof window !== 'undefined' ? window : globalThis);
