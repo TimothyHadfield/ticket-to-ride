@@ -17,7 +17,7 @@
   const { COLORS, LOCO } = T;
   const VERSION = 'v1.0';
   const STYLES = ['neutral', 'blocker', 'long'];
-  const DEFAULT = Object.freeze({ budget: 48, slip: 0, style: 'neutral', maxMs: 0, lead: 0.02, z: 2, sigma: 12, beta: 6, base: 'hoard', hoard: 22, model: 1 });
+  const DEFAULT = Object.freeze({ budget: 48, slip: 0, style: 'neutral', maxMs: 0, lead: 0.02, z: 2, sigma: 12, beta: 6, base: 'hoard', hoard: 22, model: 1, depth: 0, temp: 12 });
   const HOARDER = Object.freeze({ base: 'hoard', hoard: 22 }); // how a rival that looks like a hoarder is played out
   // maps where the default budget would break the speed limit (p95 <= 1.5 s, WebKit 393 px): their own gated budget.
   // Used only when the knobs don't name a budget (the page); arena tables always name theirs.
@@ -45,11 +45,13 @@
       else if (/^h\d+$/.test(part)) { o.base = 'hoard'; o.hoard = +part.slice(1); }
       else if (part === 'hard') o.base = 'hard';
       else if (/^m[01]$/.test(part)) o.model = +part.slice(1);
+      else if (/^d\d+$/.test(part)) o.depth = +part.slice(1);
+      else if (/^q[\d.]+$/.test(part)) o.temp = +part.slice(1);
       else if (STYLES.includes(part)) o.style = part;
     }
     return o;
   }
-  const tagOf = o => 'expert@' + VERSION + '/b' + o.budget + '/s' + o.slip + '/' + o.style + (o.lead !== DEFAULT.lead ? '/l' + o.lead : '') + (o.beta !== DEFAULT.beta ? '/k' + o.beta : '') + (o.z !== DEFAULT.z ? '/z' + o.z : '') + (o.sigma !== DEFAULT.sigma ? '/g' + o.sigma : '') + (o.base === 'hard' ? '/hard' : o.hoard !== DEFAULT.hoard ? '/h' + o.hoard : '') + (o.model !== DEFAULT.model ? '/m' + o.model : '');
+  const tagOf = o => 'expert@' + VERSION + '/b' + o.budget + '/s' + o.slip + '/' + o.style + (o.lead !== DEFAULT.lead ? '/l' + o.lead : '') + (o.beta !== DEFAULT.beta ? '/k' + o.beta : '') + (o.z !== DEFAULT.z ? '/z' + o.z : '') + (o.sigma !== DEFAULT.sigma ? '/g' + o.sigma : '') + (o.base === 'hard' ? '/hard' : o.hoard !== DEFAULT.hoard ? '/h' + o.hoard : '') + (o.model !== DEFAULT.model ? '/m' + o.model : '') + (o.depth ? '/d' + o.depth : '') + (o.depth && o.temp !== DEFAULT.temp ? '/q' + o.temp : '');
 
   const INPLACE = Object.freeze({ inPlace: true }); // playouts change their own throwaway copy of a world
   function seatToMove(s) { return s.phase === 'setup' ? s.players.findIndex(p => p.pending) : s.turn; }
@@ -264,9 +266,13 @@
 
   // ---------------------------------------------------------------- search
   // pol[i]: knobs of the policy seat i plays in the playout (null = Hard)
-  function playout(s, seat, pol) {
+  function playout(s, seat, pol, o) {
     let steps = 0;
+    const depth = (o && o.depth) || 0;
     while (s.phase !== 'over') {
+      // truncated playout (phase 2): after `depth` decisions, at the next turn start, the evaluator scores the world
+      if (depth && steps >= depth && s.phase === 'main' && s.drew === 0 && !s.pendingTunnel && !s.players[s.turn].pending)
+        return { leaf: true, value: leafValue(s, seat, o), win: 0, margin: 0, steps };
       if (++steps > 4000) break;
       const p = seatToMove(s), v = lite(s);
       let a = AI.choose(v, p, 'hard', null);
@@ -315,7 +321,7 @@
           let s;
           try { s = T.apply(world(x.n), x.a); } catch (e) { x.dead = true; break; } // move not possible in this world
           s.log.length = 0;
-          const r = playout(s, seat, pol);
+          const r = playout(s, seat, pol, o);
           const val = valueOf(r, o.sigma);
           x.n++; x.win += r.win; x.val += val; x.margin += r.margin; x.res.push(val); stats.playouts++; stats.steps += r.steps;
         }
@@ -353,9 +359,16 @@
   // a playout's worth: the win chance its final margin implies, 1 / (1 + e^(-margin / sigma)) (sigma 0 = win/tie/loss
   // only). A shared win (equal after every tie-break) is worth the share. Margin = my total - best rival's total.
   function valueOf(r, sigma) {
+    if (r.leaf) return r.value;
     if (!sigma) return r.win;
     if (r.margin === 0) return r.win;
     return 1 / (1 + Math.exp(-r.margin / sigma));
+  }
+  // the evaluator's win chance for `seat` in a (full, sampled) world cut short: 'hand' = expected final points
+  // per seat (js/expert-eval.js), softmax with temperature o.temp
+  const EVAL = () => (isNode ? require('./expert-eval.js') : root.TTRExpertEval);
+  function leafValue(s, seat, o) {
+    return EVAL().handValue(s, seat, o.temp);
   }
   // higher value first, then Hard's move (index 0), then list order
   function cmp(x, y) { return (y.val / y.n - x.val / x.n) || (x.i - y.i); }
