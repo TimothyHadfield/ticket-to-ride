@@ -660,6 +660,8 @@
   function heat(map, deckId) { const m = compile(map), d = deckData(m, deckId), h = {}; for (let i = 0; i < m.R; i++) if (d.heat[i]) h[m.idOf[i]] = d.heat[i]; return h; }
   function planFor(c, ticketIdxs) { const p = plan(c, ticketIdxs); return { cost: p.trains, routes: p.routes.map(r => c.m.idOf[r]), failed: p.failed }; }
 
-  const api = { choose, explain, heat, chooseTickets: (c, level, rand) => chooseTickets(c, level, rand).keep, ctx, planFor, HARD };
+  // 2026-12-15: export the parts for the test bots (tests/bots); no logic change
+  const _x = { ctx, plan, cardNeed, claimable, bestPay, claimValue, claimRank, drawCard, holdScore, legalIn, mixLong, dijkstra, compile, deckData };
+  const api = { choose, explain, heat, chooseTickets: (c, level, rand) => chooseTickets(c, level, rand).keep, ctx, planFor, HARD, _x };
   if (isNode) module.exports = api; else root.TTRAI = api;
 })(typeof window !== 'undefined' ? window : globalThis);

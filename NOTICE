@@ -1,0 +1,16 @@
+Ticket to Ride site: credits for ideas used by the computer players
+
+No outside code is copied. The test opponents in tests/bots and the Expert computer (js/expert.js) were
+written here from published descriptions of these ideas:
+
+- HoardCards (collect train cards for about 20 turns, then claim long routes): M. Õunmaa, "Ticket to Ride
+  agents in the TAG framework", MSc thesis, Leiden University, 2022.
+  https://theses.liacs.nl/pdf/2021-2022-OunmaaM.pdf
+- Long-route and ticket-hungry playing styles: F. de Mesentier Silva, S. Lee, J. Togelius, A. Nealen,
+  "AI-based Playtesting of Contemporary Board Games" (FDG 2017), and their 2018 follow-up on Ticket to Ride
+  agents (https://pcgworkshop.com/archive/silva2018evolving.pdf).
+- A route-blocking ("adversarial") player: willdzeng/ticket_to_ride on GitHub (BSD-3-Clause); idea only.
+- Determinized ("perfect-information Monte Carlo") search for hidden-information card games: P. Cowling,
+  E. Powley, D. Whitehouse, "Information Set Monte Carlo Tree Search", IEEE TCIAIG, 2012.
+
+Ticket to Ride is a trademark of its owner; this site is an unofficial fan project with its own art and rules text.
