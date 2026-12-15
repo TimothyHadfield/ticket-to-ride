@@ -168,6 +168,16 @@ Full gate set re-run at b48 on **new gate seeds 2101–2705** (Actions, first wa
 **1. Truncated playouts scored by the hand evaluator lose badly** (Actions, 1,000 games each vs b48): b96 cut at 20 decisions 17.2% (15.0–19.7), b192 cut at 10 11.8%, b144 cut at 6 9.1%. The hand evaluator (expected final points per seat from Hard's plan, ticket odds, spare trains, longest route; `js/expert-eval.js`) predicts the winner poorly: held-out log-loss 0.66 vs 0.693 for an even guess. Worse, a cheap deterministic score is *biased*, and the paired lead test then passes on bias: on 129 positions the hand-scored search left the base move 66 times, b48 only 9 times.
 **2. Truncated playouts scored by the value net still lose** (600 games each): b96 cut at 20, net leaf 28.2% (24.7–31.9); with a stricter deviation rule (lead 0.06, 3 standard errors) 44.5% (40.6–48.5). The net deviates 36/129 (still ~4x b48).
 **3. What works: screen, then verify** (`c<k>/f<F>`): the net-scored short playouts only choose *which* candidate to test; the base move and that challenger then play F full games each on fresh worlds, and the same paired-lead rule decides. When no challenger screens at least level with the base move, the base move is kept at once. c6/f24: **50.2% (46.2–54.2) vs b48 over 600 games** (equal) at **0.63x b48's think time** (laptop, 66 positions); it left the base move 5/129 times.
+**4. Value nets** (`.github/workflows/net.yml` → `tools/net-data.js` → `tools/net-train.py`, PyTorch CPU on Actions; JS forward pass `js/expert-eval.js`, weights `js/expert-net-<map>.js`, float16, JS = PyTorch within 1e-4 on 20 held-out records, test fails with the wrong weights). Data: games 47% Hard v Hard, 47% Expert's base policy v Hard, 6–10% Expert b16 v Hard; 4 turn-start positions a game, each from both seats' views, label = who won; whole games held out (id % 10 = 0). Per-seat MLP (route owner from that seat's side, viewer's tickets, raw + derived numbers) → softmax over seats, 21k weights, 58 KB file.
+
+| Net | Data | Held-out log-loss (all / early / mid / late) | Hand evaluator | Even guess |
+|---|---|---|---|---|
+| USA 2p, raw + derived | 160k games, 1.28M positions | **0.540** / 0.599 / 0.558 / 0.401 | 0.660 | 0.693 |
+| USA 2p, raw only (ablation) | same | 0.556 / 0.601 / 0.565 / 0.459 | | |
+| USA 2p, raw + derived, 2x wider (h1 128) | same | 0.542 (overfits after epoch 3: data-limited) | | |
+| Germany 2p, raw + derived | 60k games, 480k positions | **0.576** / 0.654 / 0.605 / 0.402 | 0.811 | 0.693 |
+
+Derived inputs help most late in the game (0.401 vs 0.459). A net screens only its own map and player count; elsewhere Expert plays the phase-1 search move for move (test).
 
 ## Compute (reasoned; replaced by phase 0's measured numbers)
 One Expert seat ≈ 65 decisions a game; at ~0.3 s a decision ≈ 20 s a game. 4,000 games ≈ 22 CPU-hours ≈ 4 job-hours on 4-core runners (~25 min wall on 10 jobs). Phase 1 total (gates 1–4, ~25,000 games, real tables with 2 Experts) ≈ ~250 CPU-hours ≈ 60 job-hours, about one wave of 10 jobs. Laptop only builds and spot-checks (≤ 2 heavy processes).
