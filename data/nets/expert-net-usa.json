@@ -1,0 +1,127 @@
+{
+ "derived": true,
+ "nf": 32,
+ "params": 21473,
+ "records": 1280000,
+ "train": 1024000,
+ "val": 128000,
+ "test": 128000,
+ "games": 160000,
+ "epochs": 10,
+ "trainSeconds": 74.4,
+ "threads": 4,
+ "handTemp": 40,
+ "history": [
+  {
+   "epoch": 1,
+   "train": 0.574,
+   "val": 0.5468,
+   "sec": 7.5
+  },
+  {
+   "epoch": 2,
+   "train": 0.543,
+   "val": 0.5414,
+   "sec": 15.1
+  },
+  {
+   "epoch": 3,
+   "train": 0.5368,
+   "val": 0.5378,
+   "sec": 22.7
+  },
+  {
+   "epoch": 4,
+   "train": 0.5326,
+   "val": 0.5369,
+   "sec": 30.1
+  },
+  {
+   "epoch": 5,
+   "train": 0.5292,
+   "val": 0.5373,
+   "sec": 37.5
+  },
+  {
+   "epoch": 6,
+   "train": 0.5259,
+   "val": 0.5362,
+   "sec": 44.9
+  },
+  {
+   "epoch": 7,
+   "train": 0.5229,
+   "val": 0.536,
+   "sec": 52.4
+  },
+  {
+   "epoch": 8,
+   "train": 0.5205,
+   "val": 0.537,
+   "sec": 59.8
+  },
+  {
+   "epoch": 9,
+   "train": 0.5186,
+   "val": 0.5366,
+   "sec": 67.1
+  },
+  {
+   "epoch": 10,
+   "train": 0.5175,
+   "val": 0.5367,
+   "sec": 74.4
+  }
+ ],
+ "h1": 64,
+ "drop": 0.1,
+ "lr": 0.002,
+ "wd": 0.0001,
+ "map": "usa",
+ "players": 2,
+ "seeds": [
+  7001
+ ],
+ "all": {
+  "positions": 128000,
+  "net": 0.54,
+  "hand": 0.6602,
+  "uniform": 0.6931
+ },
+ "early": {
+  "positions": 49568,
+  "net": 0.5987,
+  "hand": 0.6877,
+  "uniform": 0.6931
+ },
+ "mid": {
+  "positions": 50926,
+  "net": 0.5577,
+  "hand": 0.7029,
+  "uniform": 0.6931
+ },
+ "late": {
+  "positions": 27506,
+  "net": 0.4014,
+  "hand": 0.5318,
+  "uniform": 0.6931
+ },
+ "expertGames": {
+  "positions": 12352,
+  "net": 0.4995,
+  "hand": 0.7078,
+  "uniform": 0.6931
+ },
+ "baseGames": {
+  "positions": 57640,
+  "net": 0.5278,
+  "hand": 0.6743,
+  "uniform": 0.6931
+ },
+ "hardGames": {
+  "positions": 58008,
+  "net": 0.5607,
+  "hand": 0.6361,
+  "uniform": 0.6931
+ }
+}

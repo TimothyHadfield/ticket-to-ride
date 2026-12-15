@@ -156,6 +156,19 @@ Full gate set re-run at b48 on **new gate seeds 2101–2705** (Actions, first wa
 - Rating: Expert 1830 (+277 over Hard from 83.1%). Strength note rows: b48 maps from these games, Germany its b16 row.
 - **Not verified:** a real iPhone; the 3p seat-order effect appears again (Expert after HoardCards 43.4% vs 38.5%; label-swap test passes).
 
+## Phase 2 research checkpoint (2026-12-15, before building)
+| Source | What it says | What we take |
+|---|---|---|
+| Lorentz 2008/2016 (via the MCTS review [Świechowski et al. 2021](https://arxiv.org/pdf/2103.04931)) | Cutting playouts short and scoring with an evaluation function helps in several board games; the best cut point depends on the evaluator; "even a weak function can compare favorably to a long random playout" | Our playouts are not random (Hard plays them), so the bar is higher: measure, don't assume |
+| [Lanctot, Winands, Pepels, Sturtevant 2014](https://arxiv.org/pdf/1406.0486) | Early playout termination with heuristic evaluations improved play in Lines of Action, Amazons, Breakthrough | Same idea, truncated playouts (`d<N>`) |
+| Silver et al. 2016 (AlphaGo, Nature) | Leaf value = 50/50 mix of value net and full rollout beat either alone | Blend option (`vmix`); and the idea that full games stay in the decision |
+| Catan Expert phase 2 (ours) | Net alone did not beat the hand score; a 50/50 blend did; derived inputs helped | Evaluator first, then the net, ablation with/without derived inputs |
+
+## Phase 2 results (measured 2026-12-15, branch expert-phase2; tuning seeds 21-29, USA 2p head-to-head vs b48)
+**1. Truncated playouts scored by the hand evaluator lose badly** (Actions, 1,000 games each vs b48): b96 cut at 20 decisions 17.2% (15.0–19.7), b192 cut at 10 11.8%, b144 cut at 6 9.1%. The hand evaluator (expected final points per seat from Hard's plan, ticket odds, spare trains, longest route; `js/expert-eval.js`) predicts the winner poorly: held-out log-loss 0.66 vs 0.693 for an even guess. Worse, a cheap deterministic score is *biased*, and the paired lead test then passes on bias: on 129 positions the hand-scored search left the base move 66 times, b48 only 9 times.
+**2. Truncated playouts scored by the value net still lose** (600 games each): b96 cut at 20, net leaf 28.2% (24.7–31.9); with a stricter deviation rule (lead 0.06, 3 standard errors) 44.5% (40.6–48.5). The net deviates 36/129 (still ~4x b48).
+**3. What works: screen, then verify** (`c<k>/f<F>`): the net-scored short playouts only choose *which* candidate to test; the base move and that challenger then play F full games each on fresh worlds, and the same paired-lead rule decides. When no challenger screens at least level with the base move, the base move is kept at once. c6/f24: **50.2% (46.2–54.2) vs b48 over 600 games** (equal) at **0.63x b48's think time** (laptop, 66 positions); it left the base move 5/129 times.
+
 ## Compute (reasoned; replaced by phase 0's measured numbers)
 One Expert seat ≈ 65 decisions a game; at ~0.3 s a decision ≈ 20 s a game. 4,000 games ≈ 22 CPU-hours ≈ 4 job-hours on 4-core runners (~25 min wall on 10 jobs). Phase 1 total (gates 1–4, ~25,000 games, real tables with 2 Experts) ≈ ~250 CPU-hours ≈ 60 job-hours, about one wave of 10 jobs. Laptop only builds and spot-checks (≤ 2 heavy processes).
 
