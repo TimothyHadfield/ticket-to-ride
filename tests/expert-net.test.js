@@ -13,7 +13,6 @@ const EX = require('../js/expert.js');
 const { loadMap } = require('../tools/sim.js');
 
 const W = require('../js/expert-net-usa.js');
-const CHECK = path.join(__dirname, '..', 'data', 'nets', 'expert-net-usa-check.json');
 const seatToMove = s => s.phase === 'setup' ? s.players.findIndex(p => p.pending) : s.turn;
 function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), s | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -28,15 +27,19 @@ function inputsOf(buf, L) {
   return { g: Float32Array.from(b.subarray(L.g, L.g + L.NG)), f, own, tix };
 }
 
-test('JS net = PyTorch on 20 held-out records (float16 weights)', () => {
-  const chk = JSON.parse(fs.readFileSync(CHECK, 'utf8'));
-  let worst = 0;
-  chk.records.forEach((r, i) => {
-    const p = EV.netForward(W, inputsOf(Buffer.from(r, 'base64'), chk.layout));
-    p.forEach((x, j) => { worst = Math.max(worst, Math.abs(x - chk.chances[i][j])); });
+for (const id of ['usa', 'germany']) {
+  test(id + ': JS net = PyTorch on 20 held-out records (float16 weights)', () => {
+    const NW = require('../js/expert-net-' + id + '.js');
+    const chk = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'nets', 'expert-net-' + id + '-check.json'), 'utf8'));
+    assert.strictEqual(NW.meta.map, id);
+    let worst = 0;
+    chk.records.forEach((r, i) => {
+      const p = EV.netForward(NW, inputsOf(Buffer.from(r, 'base64'), chk.layout));
+      p.forEach((x, j) => { worst = Math.max(worst, Math.abs(x - chk.chances[i][j])); });
+    });
+    assert.ok(worst < 1e-4, 'largest difference ' + worst);
   });
-  assert.ok(worst < 1e-4, 'largest difference ' + worst);
-});
+}
 
 test("the numbers from a sampled world equal the seat's real view: rivals' hidden cards are never read", () => {
   const map = loadMap('usa');
