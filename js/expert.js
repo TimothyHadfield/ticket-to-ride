@@ -316,7 +316,7 @@
     const world = i => { while (worlds.length <= i) worlds.push(I.sampleWorld(v, seat, P, rnd)); return worlds[i]; };
     const C = cands.map((a, i) => ({ a, i, n: 0, win: 0, val: 0, margin: 0, res: [], dead: false }));
     // screening needs the map's net (or the hand evaluator, if asked for); without one, the plain search
-    if (o.screen && (o.leaf === 'hand' || weights(o.net, v.mapId))) return screenThenVerify(o, v, seat, h, C, world, pol, stats, t0, rand);
+    if (o.screen && (o.leaf === 'hand' || netFor(o, v))) return screenThenVerify(o, v, seat, h, C, world, pol, stats, t0, rand);
     let alive = C.slice();
     const rounds = Math.max(1, Math.ceil(Math.log2(C.length)));
     const perRound = Math.floor(o.budget / rounds);
@@ -436,6 +436,8 @@
     if (W && W.meta.map !== mapId) W = null;
     return (netW[k] = W);
   }
+  // a net is trained for one map and one player count
+  const netFor = (o, v) => { const W = weights(o.net, v.mapId); return W && W.meta.players === v.players.length ? W : null; };
   function leafValue(s, seat, o) {
     const E = EVAL();
     if (o.leaf === 'hand') return E.handValue(s, seat, o.temp);

@@ -60,6 +60,26 @@ test("the numbers from a sampled world equal the seat's real view: rivals' hidde
   assert.ok(checked >= 10);
 });
 
+test('without a net for the map and player count, screening knobs play exactly the phase-1 search', () => {
+  const S = EX.withKnobs('c6/f24/vnet'), B = EX.withKnobs('b48');
+  let compared = 0;
+  for (const [id, n] of [['usa', 3], ['europe', 2]]) {
+    const map = loadMap(id);
+    let s = T.newGame(map, { seed: 31, seats: Array.from({ length: n }, (_, i) => ({ name: 'P' + i, kind: 'cpu', level: 'hard' })) });
+    for (let k = 0; k < 90 && s.phase !== 'over'; k++) {
+      const p = seatToMove(s);
+      if (k % 15 === 7 && s.phase === 'main' && !s.drew) {
+        const v = T.view(s, p);
+        const a = S.choose(v, p, 'expert', rng(k)), sa = S.stats(), b = B.choose(v, p, 'expert', rng(k)), sb = B.stats();
+        assert.deepStrictEqual(a, b); assert.strictEqual(sa.playouts, sb.playouts); assert.ok(!sa.screen);
+        compared++;
+      }
+      s = T.apply(s, AI.choose(T.view(s, p), p, 'hard')); s.log.length = 0;
+    }
+  }
+  assert.ok(compared >= 6);
+});
+
 test('a truncated search (net at the leaves) answers with legal moves', () => {
   const E = EX.withKnobs(EX.DEFAULT.depth ? '' : 'b16/d10/vnet');
   const map = loadMap('usa');
