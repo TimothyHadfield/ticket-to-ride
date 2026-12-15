@@ -74,8 +74,9 @@ def batch(D, idx, L, derived):
 
 
 class Net(nn.Module):
-    def __init__(self, ng, nf, R, Tn, h1=64, h2=32, h3=32):
+    def __init__(self, ng, nf, R, Tn, h1=64, h2=32, h3=32, drop=0.0):
         super().__init__()
+        self.drop = nn.Dropout(drop)
         s = 0.05
         self.h1, self.h2, self.h3 = h1, h2, h3
         self.wg = nn.Parameter(torch.randn(ng, h1) * s)
@@ -92,7 +93,7 @@ class Net(nn.Module):
         P = f.shape[1]
         a = (g @ self.wg).unsqueeze(1) + f @ self.wf + mine @ self.wm + theirs @ self.wo + self.b1
         a[:, 0] = a[:, 0] + t1 @ self.wt
-        h = torch.relu(self.l2(torch.relu(a)))
+        h = torch.relu(self.l2(self.drop(torch.relu(a))))  # dropout only while training
         c = (h.sum(1, keepdim=True) - h) / (P - 1)
         z = torch.relu(self.l3(torch.cat([h, c], 2)))
         return self.l4(z).squeeze(2)                         # (B, P) logits
@@ -122,6 +123,7 @@ def main():
     ap.add_argument('--threads', type=int, default=4)
     ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('--h1', type=int, default=64)
+    ap.add_argument('--drop', type=float, default=0.1)
     ap.add_argument('--out', default='out/net')
     a = ap.parse_args()
     torch.set_num_threads(a.threads); torch.manual_seed(a.seed); np.random.seed(a.seed)
@@ -133,7 +135,7 @@ def main():
     tr, te = np.where(~hold)[0], np.where(hold)[0]
     va = tr[(D.gid[tr] % 10) == 5]; tr = tr[(D.gid[tr] % 10) != 5]
     print(f'records {D.N} train {len(tr)} val {len(va)} test {len(te)} nf {nf} load {time.time() - t0:.1f}s', flush=True)
-    net = Net(L['NG'], nf, L['routes'], L['tickets'], h1=a.h1)
+    net = Net(L['NG'], nf, L['routes'], L['tickets'], h1=a.h1, drop=a.drop)
     nparams = sum(p.numel() for p in net.parameters())
     opt = torch.optim.AdamW(net.parameters(), lr=a.lr, weight_decay=a.wd)
     steps = a.epochs * math.ceil(len(tr) / a.bs)
@@ -172,7 +174,7 @@ def main():
     res = {
         'derived': bool(a.derived), 'nf': nf, 'params': nparams, 'records': int(D.N), 'train': int(len(tr)), 'val': int(len(va)), 'test': int(len(te)),
         'games': int(len(np.unique(D.gid))), 'epochs': a.epochs, 'trainSeconds': round(train_sec, 1), 'threads': a.threads, 'handTemp': Tb,
-        'history': hist, 'h1': a.h1, 'lr': a.lr, 'wd': a.wd, 'map': L['map'], 'players': L['P'], 'seeds': sorted(set(m['seed'] for m in metas)),
+        'history': hist, 'h1': a.h1, 'drop': a.drop, 'lr': a.lr, 'wd': a.wd, 'map': L['map'], 'players': L['P'], 'seeds': sorted(set(m['seed'] for m in metas)),
         'all': split(np.ones(len(te), bool)), 'early': split(tn < 30), 'mid': split((tn >= 30) & (tn < 60)), 'late': split(tn >= 60),
         'expertGames': split(D.kind[te] == 2), 'baseGames': split(D.kind[te] == 1), 'hardGames': split(D.kind[te] == 0),
     }
