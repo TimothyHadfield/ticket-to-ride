@@ -17,7 +17,7 @@
   const { COLORS, LOCO } = T;
   const VERSION = 'v1.0';
   const STYLES = ['neutral', 'blocker', 'long'];
-  const DEFAULT = Object.freeze({ budget: 48, slip: 0, style: 'neutral', maxMs: 0, lead: 0.02, z: 2, sigma: 12, beta: 6, base: 'hoard', hoard: 22, model: 1, depth: 0, temp: 12 });
+  const DEFAULT = Object.freeze({ budget: 48, slip: 0, style: 'neutral', maxMs: 0, lead: 0.02, z: 2, sigma: 12, beta: 6, base: 'hoard', hoard: 22, model: 1, depth: 0, temp: 12, leaf: 'hand', net: '' });
   const HOARDER = Object.freeze({ base: 'hoard', hoard: 22 }); // how a rival that looks like a hoarder is played out
   // maps where the default budget would break the speed limit (p95 <= 1.5 s, WebKit 393 px): their own gated budget.
   // Used only when the knobs don't name a budget (the page); arena tables always name theirs.
@@ -47,11 +47,13 @@
       else if (/^m[01]$/.test(part)) o.model = +part.slice(1);
       else if (/^d\d+$/.test(part)) o.depth = +part.slice(1);
       else if (/^q[\d.]+$/.test(part)) o.temp = +part.slice(1);
+      else if (/^v(hand|net|mix)$/.test(part)) o.leaf = part.slice(1);
+      else if (/^w[\w-]+$/.test(part)) o.net = part.slice(1);
       else if (STYLES.includes(part)) o.style = part;
     }
     return o;
   }
-  const tagOf = o => 'expert@' + VERSION + '/b' + o.budget + '/s' + o.slip + '/' + o.style + (o.lead !== DEFAULT.lead ? '/l' + o.lead : '') + (o.beta !== DEFAULT.beta ? '/k' + o.beta : '') + (o.z !== DEFAULT.z ? '/z' + o.z : '') + (o.sigma !== DEFAULT.sigma ? '/g' + o.sigma : '') + (o.base === 'hard' ? '/hard' : o.hoard !== DEFAULT.hoard ? '/h' + o.hoard : '') + (o.model !== DEFAULT.model ? '/m' + o.model : '') + (o.depth ? '/d' + o.depth : '') + (o.depth && o.temp !== DEFAULT.temp ? '/q' + o.temp : '');
+  const tagOf = o => 'expert@' + VERSION + '/b' + o.budget + '/s' + o.slip + '/' + o.style + (o.lead !== DEFAULT.lead ? '/l' + o.lead : '') + (o.beta !== DEFAULT.beta ? '/k' + o.beta : '') + (o.z !== DEFAULT.z ? '/z' + o.z : '') + (o.sigma !== DEFAULT.sigma ? '/g' + o.sigma : '') + (o.base === 'hard' ? '/hard' : o.hoard !== DEFAULT.hoard ? '/h' + o.hoard : '') + (o.model !== DEFAULT.model ? '/m' + o.model : '') + (o.depth ? '/d' + o.depth : '') + (o.depth && o.temp !== DEFAULT.temp ? '/q' + o.temp : '') + (o.depth && o.leaf !== DEFAULT.leaf ? '/v' + o.leaf : '') + (o.depth && o.net ? '/w' + o.net : '');
 
   const INPLACE = Object.freeze({ inPlace: true }); // playouts change their own throwaway copy of a world
   function seatToMove(s) { return s.phase === 'setup' ? s.players.findIndex(p => p.pending) : s.turn; }
@@ -367,8 +369,18 @@
   // the evaluator's win chance for `seat` in a (full, sampled) world cut short: 'hand' = expected final points
   // per seat (js/expert-eval.js), softmax with temperature o.temp
   const EVAL = () => (isNode ? require('./expert-eval.js') : root.TTRExpertEval);
+  // 'net' = the value net from this seat's side (js/expert-net-w.js; o.net names another weights file in
+  // data/nets/, Node only, for experiments); 'mix' = the mean of the two.
+  const netW = {};
+  function weights(name) {
+    if (netW[name]) return netW[name];
+    return (netW[name] = isNode ? require(name ? '../data/nets/' + name + '-w.js' : './expert-net-w.js') : root.TTRExpertNetW);
+  }
   function leafValue(s, seat, o) {
-    return EVAL().handValue(s, seat, o.temp);
+    const E = EVAL();
+    if (o.leaf === 'hand') return E.handValue(s, seat, o.temp);
+    const v = E.netValue(weights(o.net || ''), s, seat);
+    return o.leaf === 'mix' ? 0.5 * (v + E.handValue(s, seat, o.temp)) : v;
   }
   // higher value first, then Hard's move (index 0), then list order
   function cmp(x, y) { return (y.val / y.n - x.val / x.n) || (x.i - y.i); }

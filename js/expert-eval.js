@@ -109,6 +109,73 @@
     return w[seat] / z;
   }
 
-  const api = { NG, NR, ND, features, handValue, turnsLeftAll, planOf };
+  // ------------------------------------------------------------------ value net (tools/net-train.py, same maths)
+  // weights: TTRExpertNetW (js/expert-net-w.js), float16 in base64, decoded once
+  function f16(u) { const s = u & 0x8000 ? -1 : 1, e = (u >> 10) & 31, m = u & 1023; return e === 0 ? s * m * 5.960464477539063e-8 : e === 31 ? (m ? NaN : s * Infinity) : s * (1 + m / 1024) * Math.pow(2, e - 15); }
+  function decode(b64) {
+    const bin = typeof atob === 'function' ? atob(b64) : Buffer.from(b64, 'base64').toString('binary');
+    const out = new Float32Array(bin.length / 2);
+    for (let i = 0; i < out.length; i++) out[i] = f16(bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8));
+    return out;
+  }
+  const nets = new WeakMap();
+  function loadNet(W) {
+    let N = nets.get(W); if (N) return N;
+    N = { meta: W.meta };
+    for (const k in W.t) N[k] = decode(W.t[k][1]);
+    nets.set(W, N); return N;
+  }
+  // inputs for one position from `viewer`'s side: g, f per seat (viewer first, then the seats after it), route owner
+  // (0 free, 1 + relative seat), the viewer's tickets. s: the seat's view or a full world (same numbers either way).
+  function netInputs(s, viewer, F) {
+    const map = T.mapOf(s), n = s.players.length;
+    F = F || features(s, viewer, false);
+    const f = [];
+    for (let j = 0; j < n; j++) f.push(F.f[(viewer + j) % n]);
+    const own = new Int8Array(map.routes.length);
+    map.routes.forEach((r, i) => { const o = s.owner[r.id]; own[i] = o == null ? 0 : 1 + ((o - viewer + n) % n); });
+    return { g: F.g, f, own, tix: s.players[viewer].tickets.slice() };
+  }
+  // chances per relative seat (viewer first). Same as Net.forward + softmax.
+  function netForward(W, inp) {
+    const N = loadNet(W), M = N.meta, h1 = M.h1, h2 = M.h2, h3 = M.h3, nf = M.nf, P = inp.f.length;
+    const base = new Float32Array(h1);
+    for (let k = 0; k < h1; k++) base[k] = N.b1[k];
+    for (let i = 0; i < M.NG; i++) { const x = inp.g[i]; if (x) for (let k = 0; k < h1; k++) base[k] += x * N.wg[i * h1 + k]; }
+    const H = [];
+    for (let j = 0; j < P; j++) {
+      const a = Float32Array.from(base), fj = inp.f[j];
+      for (let i = 0; i < nf; i++) { const x = fj[i]; if (x) for (let k = 0; k < h1; k++) a[k] += x * N.wf[i * h1 + k]; }
+      for (let r = 0; r < inp.own.length; r++) {
+        const o = inp.own[r]; if (!o) continue;
+        const w = o === 1 + j ? N.wm : N.wo;
+        for (let k = 0; k < h1; k++) a[k] += w[r * h1 + k];
+      }
+      if (j === 0) for (const t of inp.tix) for (let k = 0; k < h1; k++) a[k] += N.wt[t * h1 + k];
+      for (let k = 0; k < h1; k++) if (a[k] < 0) a[k] = 0;
+      const h = new Float32Array(h2);
+      for (let q = 0; q < h2; q++) { let z = N.b2[q]; for (let k = 0; k < h1; k++) z += N.w2[q * h1 + k] * a[k]; h[q] = z > 0 ? z : 0; }
+      H.push(h);
+    }
+    const sc = new Float64Array(P);
+    for (let j = 0; j < P; j++) {
+      const c = new Float32Array(h2);
+      for (let i = 0; i < P; i++) if (i !== j) for (let q = 0; q < h2; q++) c[q] += H[i][q] / (P - 1);
+      let s = N.b4[0];
+      for (let q = 0; q < h3; q++) {
+        let z = N.b3[q];
+        for (let k = 0; k < h2; k++) z += N.w3[q * 2 * h2 + k] * H[j][k] + N.w3[q * 2 * h2 + h2 + k] * c[k];
+        if (z > 0) s += N.w4[q] * z;
+      }
+      sc[j] = s;
+    }
+    let mx = -Infinity; for (const x of sc) mx = Math.max(mx, x);
+    let z = 0; const p = Array.from(sc, x => { const e = Math.exp(x - mx); z += e; return e; });
+    return p.map(x => x / z);
+  }
+  // the net's chance that `seat` wins, from its own side (the world's rival cards are not read)
+  function netValue(W, s, seat) { return netForward(W, netInputs(s, seat))[0]; }
+
+  const api = { NG, NR, ND, features, handValue, turnsLeftAll, planOf, netInputs, netForward, netValue, loadNet };
   if (isNode) module.exports = api; else root.TTRExpertEval = api;
 })(typeof window !== 'undefined' ? window : globalThis);

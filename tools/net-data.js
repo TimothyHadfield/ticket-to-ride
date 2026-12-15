@@ -25,7 +25,7 @@ const seatToMove = s => s.phase === 'setup' ? s.players.findIndex(p => p.pending
 const turnStart = s => s.phase === 'main' && s.drew === 0 && !s.pendingTunnel && !s.players[s.turn].pending;
 
 function layout(P) {
-  const L = { P, NG: EV.NG, NR: EV.NR, ND: EV.ND, MAXR, TIX, headBytes: HEADB };
+  const L = { P, NG: EV.NG, NR: EV.NR, ND: EV.ND, MAXR, ntix: TIX, headBytes: HEADB };
   let o = 0;
   L.win = o; o += P; L.g = o; o += EV.NG; L.f = o; o += P * (EV.NR + EV.ND); L.est = o; o += P;
   L.own = o; o += MAXR; L.tix = o; o += TIX; L.fd = o; o += P * EV.ND;
