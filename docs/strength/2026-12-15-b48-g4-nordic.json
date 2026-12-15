@@ -1,0 +1,128 @@
+{
+ "kind": "ttr-arena-merged",
+ "version": 1,
+ "commit": "20a3ca4",
+ "date": "2026-12-15T15:47:58.434Z",
+ "map": "nordic",
+ "deck": null,
+ "table": [
+  "js/expert.js:expert:b48",
+  "tests/baseline-ai.js:hard"
+ ],
+ "tags": [
+  "expert@v1.0/b48/s0/neutral",
+  "hard@2026-12-frozen"
+ ],
+ "players": 2,
+ "options": {},
+ "seed": 2704,
+ "games": 1000,
+ "gameRanges": [
+  [
+   0,
+   500
+  ],
+  [
+   500,
+   1000
+  ]
+ ],
+ "deals": [
+  270408112,
+  270408611
+ ],
+ "jobs": 2,
+ "procsPerJob": [
+  4
+ ],
+ "cpuSeconds": 11703,
+ "slowestJobSeconds": 1700.5,
+ "gamesPerSecPerProc": 0.085,
+ "hosts": [
+  "INTEL(R) XEON(R) PLATINUM 8573C",
+  "Intel(R) Xeon(R) 6975P-C"
+ ],
+ "raw": {
+  "games": 1000,
+  "wins": 700,
+  "ties": 0,
+  "pts": 107664,
+  "other": 88612,
+  "ms": 11458471.518228998,
+  "dec": 64167,
+  "slow": 1623.847642,
+  "bySeat": [
+   [
+    344,
+    500
+   ],
+   [
+    356,
+    500
+   ]
+  ],
+  "entryWins": [
+   700,
+   300
+  ],
+  "entryPts": [
+   107664,
+   88612
+  ],
+  "seatWins": [
+   488,
+   512
+  ],
+  "hist": [
+   24654,
+   844,
+   1826,
+   4676,
+   11952,
+   13971,
+   5597,
+   595,
+   51,
+   1,
+   0,
+   0,
+   0
+  ]
+ },
+ "report": {
+  "map": "nordic",
+  "table": "js/expert.js:expert:b48 vs 1 x tests/baseline-ai.js:hard",
+  "players": 2,
+  "games": 1000,
+  "wins": 700,
+  "winRate": "70.0%",
+  "interval95": "67.1% to 72.8%",
+  "fairShare": "50.0%",
+  "sharedWins": 0,
+  "avgPoints": 107.7,
+  "avgPointsOthers": 88.6,
+  "bySeat": "68.8% 71.2%",
+  "msPerDecision": 178.57,
+  "p95Decision": "<= 750 ms",
+  "slowestDecisionMs": 1623.8,
+  "entries": [
+   {
+    "entry": 0,
+    "spec": "js/expert.js:expert:b48",
+    "wins": 700,
+    "winRate": "70.0%",
+    "interval95": "67.1% to 72.8%",
+    "avgPoints": 107.7
+   },
+   {
+    "entry": 1,
+    "spec": "tests/baseline-ai.js:hard",
+    "wins": 300,
+    "winRate": "30.0%",
+    "interval95": "27.2% to 32.9%",
+    "avgPoints": 88.6
+   }
+  ],
+  "winsBySeat": "48.8% 51.2%"
+ }
+}

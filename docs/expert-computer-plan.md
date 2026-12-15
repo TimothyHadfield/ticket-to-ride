@@ -139,6 +139,23 @@ Per-leaf set ≈ **0.4 ms** laptop. **Ablation (phase 2):** raw only vs raw + de
 - **Not verified:** a real iPhone (`speed.html` needs Tim's phone); Expert's play under house rules (ungated, as planned).
 - **Headroom (for Tim):** b48 is ~8 points stronger vs Hard (83.5% vs 75.4%) and still fits the speed limit (WebKit p95 655 ms); the plan's rule picks the smallest passing budget, so v1 ships b16.
 
+### b48 (Tim, via the manager, 12-15: "virtually as good as you can reasonably get them" → ship 48 if every gate passes)
+Full gate set re-run at b48 on **new gate seeds 2101–2705** (Actions, first wave, no re-runs). **Every strength gate passes; ships b48 on every map except Germany (b16, speed).**
+
+| Gate | Games | b48 result (95% interval) | b16 for comparison |
+|---|---|---|---|
+| 1. USA 2p vs frozen Hard (2101) | 4,000 | **83.1% (81.9–84.2)**, 128.0 v 96.3 points | 74.1% |
+| 2. USA 3p / 4p vs Hards (2201 / 2301) | 3,000 each | **64.0% (62.3–65.7)** / **56.7% (54.9–58.4)** | 52.6 / 46.8% |
+| 3. Hard vs 2 Experts, 3p (2401) | 1,500 | Hard 11.1% (9.6–12.8) | 12.5% |
+| 3. Exploiters vs Expert, 2p (2501–2505) | 1,000 each | HoardCards 28.8% (26.1–31.7), Always-blind 13.8%, Blocker 13.0%, Long-Route 6.4%, Hungry 3.5% | HoardCards 40.2% |
+| 3. HoardCards vs 2 Experts, 3p (2601) | 1,002 | 18.1% (15.8–20.6) | 26.4% |
+| 4. Other maps 2p vs Hard (2701–2705) | 1,000 each | Europe 71.7, Germany 70.8, Switzerland 71.4, Nordic 70.0, India 79.0% (all lower bounds ≥ 67%) | 57.5–70.9% |
+| 6. Speed, WebKit 393 px, Worker (laptop, one other core busy) | 79 / 82 moves | USA median 136 ms, **p95 349 ms**, slowest 636 ms; **Germany p95 1,985 ms: over 1.5 s** | Germany b16 p95 1,055 ms |
+
+- **Germany keeps b16** (`MAP_BUDGET` in `js/expert.js`, used only when the knobs name no budget, so arena tables are unaffected; the build tag says b16 there; test "budget per map"). Germany at b48 would be ~13 points stronger (70.8% vs 57.5%); getting it under 1.5 s needs a faster Germany playout (passenger scoring), later.
+- Rating: Expert 1830 (+277 over Hard from 83.1%). Strength note rows: b48 maps from these games, Germany its b16 row.
+- **Not verified:** a real iPhone; the 3p seat-order effect appears again (Expert after HoardCards 43.4% vs 38.5%; label-swap test passes).
+
 ## Compute (reasoned; replaced by phase 0's measured numbers)
 One Expert seat ≈ 65 decisions a game; at ~0.3 s a decision ≈ 20 s a game. 4,000 games ≈ 22 CPU-hours ≈ 4 job-hours on 4-core runners (~25 min wall on 10 jobs). Phase 1 total (gates 1–4, ~25,000 games, real tables with 2 Experts) ≈ ~250 CPU-hours ≈ 60 job-hours, about one wave of 10 jobs. Laptop only builds and spot-checks (≤ 2 heavy processes).
 

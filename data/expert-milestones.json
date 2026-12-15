@@ -25,6 +25,25 @@
         "otherMaps2pVsHard": { "games": 1000, "winPct": { "europe": 64.8, "germany": 57.5, "switzerland": 68.6, "nordic": 64.2, "india": 70.9 }, "seeds": "1701-1705" },
         "speedWebKit393": { "moves": 79, "medianMs": 56, "p95Ms": 139, "maxMs": 339 }
       }
+    },
+    {
+      "id": "expert-v1.0-b48",
+      "name": "Expert v1.0, 48 playouts (shipped)",
+      "spec": "js/expert.js:expert:b48/s0/neutral",
+      "tag": "expert@v1.0/b48/s0/neutral",
+      "mapBudget": { "germany": 16 },
+      "date": "2026-12-15",
+      "how": "Same search as v1.0 with 48 playouts a move. Germany keeps 16: at 48 its moves take p95 2.0 s in WebKit (limit 1.5 s).",
+      "gates": {
+        "usa2pVsHard": { "games": 4000, "winPct": 83.1, "ci95": [81.9, 84.2], "seed": 2101 },
+        "usa3pVsHard": { "games": 3000, "winPct": 64.0, "ci95": [62.3, 65.7], "fair": 33.3, "seed": 2201 },
+        "usa4pVsHard": { "games": 3000, "winPct": 56.7, "ci95": [54.9, 58.4], "fair": 25.0, "seed": 2301 },
+        "hardVs2Experts3p": { "games": 1500, "hardWinPct": 11.1, "ci95": [9.6, 12.8], "seed": 2401 },
+        "exploiters2p": { "games": 1000, "exploiterWinPct": { "hoard": 28.8, "blocker": 13.0, "longroute": 6.4, "hungry": 3.5, "blind": 13.8 }, "worstUpper95": 31.7, "seeds": "2501-2505" },
+        "hoardVs2Experts3p": { "games": 1002, "hoardWinPct": 18.1, "ci95": [15.8, 20.6], "seed": 2601 },
+        "otherMaps2pVsHard": { "games": 1000, "winPct": { "europe": 71.7, "germany": 70.8, "switzerland": 71.4, "nordic": 70.0, "india": 79.0 }, "seeds": "2701-2705", "note": "Germany passes strength at b48 but ships b16 (speed)" },
+        "speedWebKit393": { "usa": { "moves": 79, "medianMs": 136, "p95Ms": 349, "maxMs": 636 }, "germanyB48": { "moves": 82, "medianMs": 778, "p95Ms": 1985, "maxMs": 2196 }, "germanyB16": { "moves": 82, "medianMs": 337, "p95Ms": 1055, "maxMs": 1605 } }
+      }
     }
   ]
 }

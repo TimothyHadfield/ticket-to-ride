@@ -17,8 +17,12 @@
   const { COLORS, LOCO } = T;
   const VERSION = 'v1.0';
   const STYLES = ['neutral', 'blocker', 'long'];
-  const DEFAULT = Object.freeze({ budget: 16, slip: 0, style: 'neutral', maxMs: 0, lead: 0.02, z: 2, sigma: 12, beta: 6, base: 'hoard', hoard: 22, model: 1 });
+  const DEFAULT = Object.freeze({ budget: 48, slip: 0, style: 'neutral', maxMs: 0, lead: 0.02, z: 2, sigma: 12, beta: 6, base: 'hoard', hoard: 22, model: 1 });
   const HOARDER = Object.freeze({ base: 'hoard', hoard: 22 }); // how a rival that looks like a hoarder is played out
+  // maps where the default budget would break the speed limit (p95 <= 1.5 s, WebKit 393 px): their own gated budget.
+  // Used only when the knobs don't name a budget (the page); arena tables always name theirs.
+  const MAP_BUDGET = Object.freeze({ germany: 16 });
+  const budgetFor = (o, mapId) => (o.budgetSet || !MAP_BUDGET[mapId] ? o : Object.assign({}, o, { budget: MAP_BUDGET[mapId] }));
 
   function mulberry(a) { a = a >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -27,10 +31,11 @@
 
   // "b48/s0/neutral" -> knobs (unknown parts keep the default)
   function parseKnobs(k) {
-    const o = Object.assign({}, DEFAULT);
-    if (k && typeof k === 'object') return Object.assign(o, k);
+    const o = Object.assign({}, DEFAULT, { budgetSet: false });
+    // an object from parseKnobs carries budgetSet; a hand-made object names a budget only if it has one
+    if (k && typeof k === 'object') return Object.assign(o, k, { budgetSet: 'budgetSet' in k ? !!k.budgetSet : k.budget != null });
     for (const part of String(k || '').split('/').filter(Boolean)) {
-      if (/^b\d+$/.test(part)) o.budget = +part.slice(1);
+      if (/^b\d+$/.test(part)) { o.budget = +part.slice(1); o.budgetSet = true; }
       else if (/^s[\d.]+$/.test(part)) o.slip = +part.slice(1);
       else if (/^t\d+$/.test(part)) o.maxMs = +part.slice(1);
       else if (/^l[\d.]+$/.test(part)) o.lead = +part.slice(1);
@@ -278,7 +283,7 @@
 
   // choose(view, seat, level, rand, ctx) — same call shape as TTRAI.choose; ctx.knobs (or withKnobs) sets the knobs
   function choose(v, seat, level, rand, ctx) {
-    const o = (ctx && ctx.knobs) ? parseKnobs(ctx.knobs) : this && this.knobs ? this.knobs : Object.assign({}, DEFAULT);
+    const o = budgetFor((ctx && ctx.knobs) ? parseKnobs(ctx.knobs) : this && this.knobs ? this.knobs : Object.assign({}, DEFAULT), v.mapId);
     rand = rand || Math.random;
     const t0 = now();
     const hard = hardMove(v, seat);
@@ -360,8 +365,8 @@
   const I = { prepare, sampleWorld, candidates, playout, ticketWeights };
   function withKnobs(k) {
     const knobs = parseKnobs(k);
-    return { choose: (v, seat, level, rand, ctx) => choose.call({ knobs }, v, seat, level, rand, ctx), tag: () => tagOf(knobs), knobs, version: VERSION, stats: () => lastStats };
+    return { choose: (v, seat, level, rand, ctx) => choose.call({ knobs }, v, seat, level, rand, ctx), tag: mapId => tagOf(budgetFor(knobs, mapId)), knobs, version: VERSION, stats: () => lastStats };
   }
-  const api = { VERSION, DEFAULT, STYLES, choose: (v, seat, level, rand, ctx) => choose.call(null, v, seat, level, rand, ctx), withKnobs, parseKnobs, tag: () => tagOf(DEFAULT), stats: () => lastStats, _x: I };
+  const api = { VERSION, DEFAULT, STYLES, choose: (v, seat, level, rand, ctx) => choose.call(null, v, seat, level, rand, ctx), withKnobs, parseKnobs, tag: mapId => tagOf(budgetFor(DEFAULT, mapId)), MAP_BUDGET, stats: () => lastStats, _x: I };
   if (isNode) module.exports = api; else root.TTRExpert = api;
 })(typeof window !== 'undefined' ? window : globalThis);

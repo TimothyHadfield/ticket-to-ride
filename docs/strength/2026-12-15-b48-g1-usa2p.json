@@ -1,0 +1,137 @@
+{
+ "kind": "ttr-arena-merged",
+ "version": 1,
+ "commit": "4727d28",
+ "date": "2026-12-15T15:17:00.020Z",
+ "map": "usa",
+ "deck": null,
+ "table": [
+  "js/expert.js:expert:b48",
+  "tests/baseline-ai.js:hard"
+ ],
+ "tags": [
+  "expert@v1.0/b48/s0/neutral",
+  "hard@2026-12-frozen"
+ ],
+ "players": 2,
+ "options": {},
+ "seed": 2101,
+ "games": 4000,
+ "gameRanges": [
+  [
+   0,
+   1000
+  ],
+  [
+   1000,
+   2000
+  ],
+  [
+   2000,
+   3000
+  ],
+  [
+   3000,
+   4000
+  ]
+ ],
+ "deals": [
+  210106303,
+  210108302
+ ],
+ "jobs": 4,
+ "procsPerJob": [
+  4
+ ],
+ "cpuSeconds": 43765,
+ "slowestJobSeconds": 3177.2,
+ "gamesPerSecPerProc": 0.091,
+ "hosts": [
+  "AMD EPYC 9V45 96-Core Processor",
+  "AMD EPYC 7763 64-Core Processor",
+  "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+ ],
+ "raw": {
+  "games": 4000,
+  "wins": 3324,
+  "ties": 0,
+  "pts": 512021,
+  "other": 385045,
+  "ms": 43435839.907134995,
+  "dec": 236977,
+  "slow": 3621.658625,
+  "bySeat": [
+   [
+    1665,
+    2000
+   ],
+   [
+    1659,
+    2000
+   ]
+  ],
+  "entryWins": [
+   3324,
+   676
+  ],
+  "entryPts": [
+   512021,
+   385045
+  ],
+  "seatWins": [
+   2006,
+   1994
+  ],
+  "hist": [
+   89246,
+   3787,
+   8140,
+   16435,
+   43283,
+   48650,
+   25788,
+   1552,
+   91,
+   1,
+   2,
+   2,
+   0
+  ]
+ },
+ "report": {
+  "map": "usa",
+  "table": "js/expert.js:expert:b48 vs 1 x tests/baseline-ai.js:hard",
+  "players": 2,
+  "games": 4000,
+  "wins": 3324,
+  "winRate": "83.1%",
+  "interval95": "81.9% to 84.2%",
+  "fairShare": "50.0%",
+  "sharedWins": 0,
+  "avgPoints": 128,
+  "avgPointsOthers": 96.3,
+  "bySeat": "83.3% 83.0%",
+  "msPerDecision": 183.29,
+  "p95Decision": "<= 750 ms",
+  "slowestDecisionMs": 3621.7,
+  "entries": [
+   {
+    "entry": 0,
+    "spec": "js/expert.js:expert:b48",
+    "wins": 3324,
+    "winRate": "83.1%",
+    "interval95": "81.9% to 84.2%",
+    "avgPoints": 128
+   },
+   {
+    "entry": 1,
+    "spec": "tests/baseline-ai.js:hard",
+    "wins": 676,
+    "winRate": "16.9%",
+    "interval95": "15.8% to 18.1%",
+    "avgPoints": 96.3
+   }
+  ],
+  "winsBySeat": "50.1% 49.9%"
+ }
+}
