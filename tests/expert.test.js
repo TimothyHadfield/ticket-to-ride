@@ -94,6 +94,33 @@ test("an 'expert' seat that reaches ai.js (online, fallback) plays Hard, not Med
   assert.ok(differs > 0); // Hard and Medium really do differ on these positions
 });
 
+test('budget per map: the page default is 48, Germany keeps its own 16; a named budget always wins', () => {
+  assert.strictEqual(EX.DEFAULT.budget, 48);
+  assert.match(EX.tag('usa'), /\/b48\//);
+  assert.match(EX.tag('germany'), /\/b16\//);
+  // exactly what the page runs: the Worker (js/expert-worker.js) and the client's fallback (js/expert-client.js)
+  const page = knobs => EX.withKnobs(Object.assign({}, EX.parseKnobs(knobs || ''), { maxMs: 4000 }));
+  assert.match(page(null).tag('germany'), /\/b16\//);
+  assert.match(page(null).tag('usa'), /\/b48\//);
+  assert.match(page('b48').tag('germany'), /\/b48\//);        // a named budget wins
+  assert.match(EX.withKnobs('b48').tag('germany'), /\/b48\//); // arena tables name their budget
+  assert.match(EX.withKnobs({ budget: 24 }).tag('germany'), /\/b24\//);
+  // and the search really spends the map's budget
+  const playouts = id => {
+    let most = 0;
+    for (let k = 20; k < 120; k += 10) {
+      const s = hardGame(id, 2, 900 + k, k);
+      if (s.phase !== 'main') continue;
+      page(null).choose(T.view(s, s.turn), s.turn, 'expert', rng(k));
+      most = Math.max(most, EX.stats().playouts);
+    }
+    return most;
+  };
+  const de = playouts('germany');
+  assert.ok(de > 0 && de <= 16, 'Germany playouts ' + de);
+  assert.ok(playouts('usa') > 16);
+});
+
 test('the arena: two halves merged = one run (wins, games, intervals)', () => {
   const A = require('./arena.js'), M = require('./arena-merge.js');
   const o = A.parse(['8', '--cand', 'tests/baseline-ai.js:hard']);

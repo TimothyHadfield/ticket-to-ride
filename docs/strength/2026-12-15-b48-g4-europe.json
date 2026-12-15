@@ -1,0 +1,128 @@
+{
+ "kind": "ttr-arena-merged",
+ "version": 1,
+ "commit": "20a3ca4",
+ "date": "2026-12-15T15:47:58.345Z",
+ "map": "europe",
+ "deck": null,
+ "table": [
+  "js/expert.js:expert:b48",
+  "tests/baseline-ai.js:hard"
+ ],
+ "tags": [
+  "expert@v1.0/b48/s0/neutral",
+  "hard@2026-12-frozen"
+ ],
+ "players": 2,
+ "options": {},
+ "seed": 2701,
+ "games": 1000,
+ "gameRanges": [
+  [
+   0,
+   500
+  ],
+  [
+   500,
+   1000
+  ]
+ ],
+ "deals": [
+  270108103,
+  270108602
+ ],
+ "jobs": 2,
+ "procsPerJob": [
+  4
+ ],
+ "cpuSeconds": 11355,
+ "slowestJobSeconds": 1645.8,
+ "gamesPerSecPerProc": 0.088,
+ "hosts": [
+  "Intel(R) Xeon(R) 6975P-C",
+  "INTEL(R) XEON(R) PLATINUM 8573C"
+ ],
+ "raw": {
+  "games": 1000,
+  "wins": 717,
+  "ties": 0,
+  "pts": 123628,
+  "other": 109888,
+  "ms": 11227264.953575004,
+  "dec": 64090,
+  "slow": 1436.915692,
+  "bySeat": [
+   [
+    367,
+    500
+   ],
+   [
+    350,
+    500
+   ]
+  ],
+  "entryWins": [
+   717,
+   283
+  ],
+  "entryPts": [
+   123628,
+   109888
+  ],
+  "seatWins": [
+   517,
+   483
+  ],
+  "hist": [
+   25195,
+   1046,
+   2286,
+   5383,
+   10809,
+   12469,
+   6169,
+   699,
+   34,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "report": {
+  "map": "europe",
+  "table": "js/expert.js:expert:b48 vs 1 x tests/baseline-ai.js:hard",
+  "players": 2,
+  "games": 1000,
+  "wins": 717,
+  "winRate": "71.7%",
+  "interval95": "68.8% to 74.4%",
+  "fairShare": "50.0%",
+  "sharedWins": 0,
+  "avgPoints": 123.6,
+  "avgPointsOthers": 109.9,
+  "bySeat": "73.4% 70.0%",
+  "msPerDecision": 175.18,
+  "p95Decision": "<= 750 ms",
+  "slowestDecisionMs": 1436.9,
+  "entries": [
+   {
+    "entry": 0,
+    "spec": "js/expert.js:expert:b48",
+    "wins": 717,
+    "winRate": "71.7%",
+    "interval95": "68.8% to 74.4%",
+    "avgPoints": 123.6
+   },
+   {
+    "entry": 1,
+    "spec": "tests/baseline-ai.js:hard",
+    "wins": 283,
+    "winRate": "28.3%",
+    "interval95": "25.6% to 31.2%",
+    "avgPoints": 109.9
+   }
+  ],
+  "winsBySeat": "51.7% 48.3%"
+ }
+}

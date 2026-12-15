@@ -1,0 +1,128 @@
+{
+ "kind": "ttr-arena-merged",
+ "version": 1,
+ "commit": "20a3ca4",
+ "date": "2026-12-15T15:47:58.462Z",
+ "map": "india",
+ "deck": null,
+ "table": [
+  "js/expert.js:expert:b48",
+  "tests/baseline-ai.js:hard"
+ ],
+ "tags": [
+  "expert@v1.0/b48/s0/neutral",
+  "hard@2026-12-frozen"
+ ],
+ "players": 2,
+ "options": {},
+ "seed": 2705,
+ "games": 1000,
+ "gameRanges": [
+  [
+   0,
+   500
+  ],
+  [
+   500,
+   1000
+  ]
+ ],
+ "deals": [
+  270508115,
+  270508614
+ ],
+ "jobs": 2,
+ "procsPerJob": [
+  4
+ ],
+ "cpuSeconds": 9949,
+ "slowestJobSeconds": 1346.3,
+ "gamesPerSecPerProc": 0.101,
+ "hosts": [
+  "Intel(R) Xeon(R) 6975P-C",
+  "AMD EPYC 9V45 96-Core Processor"
+ ],
+ "raw": {
+  "games": 1000,
+  "wins": 790,
+  "ties": 0,
+  "pts": 121548,
+  "other": 103593,
+  "ms": 9798547.549405001,
+  "dec": 63808,
+  "slow": 1238.830618,
+  "bySeat": [
+   [
+    392,
+    500
+   ],
+   [
+    398,
+    500
+   ]
+  ],
+  "entryWins": [
+   790,
+   210
+  ],
+  "entryPts": [
+   121548,
+   103593
+  ],
+  "seatWins": [
+   494,
+   506
+  ],
+  "hist": [
+   21692,
+   1241,
+   2421,
+   5866,
+   14820,
+   15815,
+   1818,
+   111,
+   24,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "report": {
+  "map": "india",
+  "table": "js/expert.js:expert:b48 vs 1 x tests/baseline-ai.js:hard",
+  "players": 2,
+  "games": 1000,
+  "wins": 790,
+  "winRate": "79.0%",
+  "interval95": "76.4% to 81.4%",
+  "fairShare": "50.0%",
+  "sharedWins": 0,
+  "avgPoints": 121.5,
+  "avgPointsOthers": 103.6,
+  "bySeat": "78.4% 79.6%",
+  "msPerDecision": 153.56,
+  "p95Decision": "<= 500 ms",
+  "slowestDecisionMs": 1238.8,
+  "entries": [
+   {
+    "entry": 0,
+    "spec": "js/expert.js:expert:b48",
+    "wins": 790,
+    "winRate": "79.0%",
+    "interval95": "76.4% to 81.4%",
+    "avgPoints": 121.5
+   },
+   {
+    "entry": 1,
+    "spec": "tests/baseline-ai.js:hard",
+    "wins": 210,
+    "winRate": "21.0%",
+    "interval95": "18.6% to 23.6%",
+    "avgPoints": 103.6
+   }
+  ],
+  "winsBySeat": "49.4% 50.6%"
+ }
+}
