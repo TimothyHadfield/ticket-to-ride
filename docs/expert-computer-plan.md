@@ -106,8 +106,15 @@ Per-leaf set ≈ **0.4 ms** laptop. **Ablation (phase 2):** raw only vs raw + de
 
 **4. Real world.** Tim's challenge log vs Expert; any game he wins is replayed to find the losing move.
 
-## Phase 0 results
-(filled in when measured)
+## Phase 0 results (measured 2026-12-15; JSON in `docs/strength/2026-12-15-phase0-*.json`)
+- **Frozen Hard vs frozen Hard, USA 2p, 4,000 games on Actions (seed 1000): 50.0% (48.5–51.5).** Hard is deterministic, so identical bots split exactly; first seat 50.6%. The arena is fair.
+- **Exploiters vs frozen Hard, USA 2p, 1,000 games each (laptop, seed 3):** **HoardCards 64.4% (61.4–67.3)**, Always-blind 46.7%, Blocker 31.4%, Long-Route 21.8%, Hungry 20.3%. At 3p (1,500 games, Actions): HoardCards 41.6% vs fair 33.3%, Blocker 7.4%. Europe 2p: HoardCards 53.0% (50.0–56.1).
+- **Finding for Tim: Hard has a hole: a bot that only collects cards for ~20 turns and then builds beats it 64% of the time** (Õunmaa's 85% was against weaker bots). Hoarding turns 12/16/20/25/30 (600 games, tuning seed 5): 52/56/62/65/44%. Cause (reasoned): Hard judges the time left by trains spent, so against a hoarder it thinks the game is long, keeps drawing tickets, and is caught when the hoarder spends its hand fast.
+- **Runner speed:** an Actions process plays Hard 77 games/s (laptop ~23–25 under today's load) and Expert b32 3.3× the laptop's rate (0.26 vs 0.078 games/s per process, same 60 games, same result 80%: runs are exactly repeatable across machines).
+- **Expert cost (prototype, b32 = 32 playouts a decision):** laptop Node 209 ms mean, p95 ≤ 1 s under load; runner 59 ms mean. **WebKit at 393 px (laptop, stand-in for an iPhone), b48, 79 real positions through the Worker (`speed.html`): median 261 ms, p95 655 ms, slowest 1.31 s.**
+- **What the prototype taught (changes folded into "How Expert decides"):**
+  1. Plain search on Hard lost badly (10–20% vs Hard, 20 games each, tuning seeds): sampled worlds give rivals random tickets and random hands, so rivals look weak (world estimate of the mover's win chance 0.63–0.69 vs 0.37 real over 30 positions; with the rivals' true tickets 0.41–0.45). Even with the true tickets (an "oracle" check) it lost 10%: the search kept choosing "draw now, claim later", which only looks safe because sampled rivals rarely want the same route. **Fixes:** never search "wait" moves (draw or tickets) against a base move that claims; deviate from the base move only on a paired lead ≥ 2 standard errors; public card counting (`p.seen`, face-up cards taken and not yet spent) for rival hands; rival-ticket weights sharpened (beta 6: probability mass on a true ticket 0.04 uniform → 0.13–0.21).
+  2. **Expert's own base policy is a hoarding Hard** (22 turns): alone it beats frozen Hard 66.2% (600 games, seed 5). With the search on top (b32), 80% on the same 60 deals where the base alone got 70% (a first sign; gates decide).
 
 ## Compute (reasoned; replaced by phase 0's measured numbers)
 One Expert seat ≈ 65 decisions a game; at ~0.3 s a decision ≈ 20 s a game. 4,000 games ≈ 22 CPU-hours ≈ 4 job-hours on 4-core runners (~25 min wall on 10 jobs). Phase 1 total (gates 1–4, ~25,000 games, real tables with 2 Experts) ≈ ~250 CPU-hours ≈ 60 job-hours, about one wave of 10 jobs. Laptop only builds and spot-checks (≤ 2 heavy processes).

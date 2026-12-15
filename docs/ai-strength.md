@@ -10,7 +10,9 @@ No brain change shipped. Built the measuring tools first:
 - `tests/baseline-ai.js`: frozen copy of today's `js/ai.js` (Hard = Steiner-style plan + tuned ticket knobs).
 - `tests/arena.js`: current Hard vs frozen baseline Hard on the real engine, seeded, seats rotated, 2-5 players
   (one new seat, rest baseline), prints win rate and score margin with 95% intervals.
-  `node tests/arena.js 400 usa,europe,nordic 2` (add `--old-vs-old` for the fairness check).
+  (Rewritten 2026-12-15 for the Expert plan: tables of any computers per seat, one map a run, wins from the
+  engine's tie-breaks, Wilson intervals, JSON for GitHub Actions. `node tests/arena.js 400 --map europe`;
+  `--cand tests/baseline-ai.js:hard` is the fairness check. See section 6.)
 
 ## 3. Sources
 Not researched this pass (out of time). Known starting points: Monte Carlo search for Ticket to Ride in the
@@ -28,3 +30,24 @@ consistent with what this seat has seen (rival ticket guess already exists in th
 short games with Medium/Hard policies, pick the action (claim X / draw / take tickets) with the best average
 final margin. Fixed rollout budget in the arena; run in slices in the page to stay under ~1 s per move on a phone.
 Measure on USA, Europe, Nordic and Germany at 2-5 players against `tests/baseline-ai.js`.
+
+## 6. Expert plan (2026-12-15): bench and scoreboard
+Plan: `docs/expert-computer-plan.md`. Every gate run writes `docs/strength/<date>-<name>.json` (merged arena report:
+build tags per seat, games, wins per entry and per seat, Wilson intervals, seeds, commit).
+- Run locally: `node tests/arena.js 1000 --table "tests/bots/hoard.js:hard,tests/baseline-ai.js:hard" --procs 2 --json out.json`.
+- Run on Actions: `gh workflow run arena.yml -f games=4000 -f table=... -f jobs=10` (once the workflow is on main), or push
+  a branch `arena-run/<name>` holding `.github/arena-run.json` (one run or a list; at most 10 jobs in all); delete it after.
+- Seeds: tuning 1-99, gates 1000+.
+
+| Date | Table (entry 0 first) | Map, players | Games | Entry 0 wins (95%) | Where |
+|---|---|---|---|---|---|
+| 12-15 | frozen Hard vs frozen Hard | USA 2p | 4,000 | 50.0% (48.5-51.5) | Actions, seed 1000 |
+| 12-15 | HoardCards vs frozen Hard | USA 2p | 1,000 | **64.4% (61.4-67.3)** | laptop, seed 3 |
+| 12-15 | Always-blind vs frozen Hard | USA 2p | 1,000 | 46.7% (43.6-49.8) | laptop, seed 3 |
+| 12-15 | Blocker vs frozen Hard | USA 2p | 1,000 | 31.4% (28.6-34.3) | laptop, seed 3 |
+| 12-15 | Long-Route vs frozen Hard | USA 2p | 1,000 | 21.8% (19.4-24.5) | laptop, seed 3 |
+| 12-15 | Hungry vs frozen Hard | USA 2p | 1,000 | 20.3% (17.9-22.9) | laptop, seed 3 |
+| 12-15 | HoardCards vs 2 frozen Hard | USA 3p | 1,500 | 41.6% (39.1-44.1), fair 33.3% | Actions, seed 1000 |
+| 12-15 | Blocker vs 2 frozen Hard | USA 3p | 1,500 | 7.4% (6.2-8.8) | Actions, seed 1000 |
+| 12-15 | HoardCards vs frozen Hard | Europe 2p | 1,000 | 53.0% (50.0-56.1) | Actions, seed 1000 |
+| 12-15 | Expert prototype b32 vs frozen Hard | USA 2p | 60 | 80.0% (68.2-88.2) | Actions + laptop (identical), seed 5 |
