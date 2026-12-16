@@ -17,7 +17,8 @@
   const { COLORS, LOCO } = T;
   // v2.0 (phase 2): where a value net exists for the map and player count (USA 2p), screen then verify (c6/f32);
   // everywhere else exactly v1's search (b48; Germany b16)
-  const VERSION = 'v2.0';
+  // v2.1 (phase 3): Germany 2p screens with its own net and cheaper knobs (MAP_KNOBS); USA 3p has its own net (c6/f32)
+  const VERSION = 'v2.1';
   const STYLES = ['neutral', 'blocker', 'long'];
   const DEFAULT = Object.freeze({ budget: 48, slip: 0, style: 'neutral', maxMs: 0, lead: 0.02, z: 2, sigma: 12, beta: 6, base: 'hoard', hoard: 22, model: 1, depth: 0, temp: 12, leaf: 'net', net: '', screen: 6, verify: 32, gap: 0, top: 1 });
   const HOARDER = Object.freeze({ base: 'hoard', hoard: 22 }); // how a rival that looks like a hoarder is played out

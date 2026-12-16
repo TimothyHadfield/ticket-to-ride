@@ -87,7 +87,7 @@ test('without a net for the map and player count, screening knobs play exactly t
 
 test('the default Expert (v2) screens then verifies on USA 2p, legally, and plays v1 elsewhere', () => {
   assert.strictEqual(EX.DEFAULT.screen, 6); assert.strictEqual(EX.DEFAULT.verify, 32); assert.strictEqual(EX.DEFAULT.leaf, 'net');
-  assert.match(EX.tag('usa'), /^expert@v2\.0\/b48\/s0\/neutral$/);
+  assert.match(EX.tag('usa'), /^expert@v2\.1\/b48\/s0\/neutral$/);
   const E = EX.withKnobs('');
   const map = loadMap('usa');
   let s = T.newGame(map, { seed: 8, seats: [0, 1].map(i => ({ name: 'P' + i, kind: 'cpu', level: 'hard' })) });
