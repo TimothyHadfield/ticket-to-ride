@@ -27,12 +27,13 @@ function inputsOf(buf, L) {
   return { g: Float32Array.from(b.subarray(L.g, L.g + L.NG)), f, own, tix };
 }
 
-// the USA net ships (js/); Germany's is kept for experiments (data/nets/: screening there broke the speed limit)
-for (const [id, file] of [['usa', '../js/expert-net-usa.js'], ['germany', '../data/nets/germany-w.js']]) {
+// the shipped nets (js/): USA 2p (phase 2), Germany 2p and USA 3p (phase 3)
+for (const [id, file] of [['usa', '../js/expert-net-usa.js'], ['germany', '../js/expert-net-germany.js'], ['usa-3p', '../js/expert-net-usa-3p.js']]) {
   test(id + ': JS net = PyTorch on 20 held-out records (float16 weights)', () => {
     const NW = require(file);
     const chk = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'nets', 'expert-net-' + id + '-check.json'), 'utf8'));
-    assert.strictEqual(NW.meta.map, id);
+    assert.strictEqual(NW.meta.map, id.split('-')[0]);
+    assert.strictEqual(NW.meta.players, /-\dp$/.test(id) ? +id.slice(-2, -1) : 2);
     let worst = 0;
     chk.records.forEach((r, i) => {
       const p = EV.netForward(NW, inputsOf(Buffer.from(r, 'base64'), chk.layout));
@@ -67,7 +68,7 @@ test("the numbers from a sampled world equal the seat's real view: rivals' hidde
 test('without a net for the map and player count, screening knobs play exactly the phase-1 search', () => {
   const S = EX.withKnobs('c6/f24/vnet'), B = EX.withKnobs('b48');
   let compared = 0;
-  for (const [id, n] of [['usa', 3], ['europe', 2]]) {
+  for (const [id, n] of [['usa', 4], ['europe', 2]]) { // USA 3p has its own net since phase 3
     const map = loadMap(id);
     let s = T.newGame(map, { seed: 31, seats: Array.from({ length: n }, (_, i) => ({ name: 'P' + i, kind: 'cpu', level: 'hard' })) });
     for (let k = 0; k < 90 && s.phase !== 'over'; k++) {
