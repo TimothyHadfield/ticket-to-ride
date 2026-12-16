@@ -156,6 +156,57 @@ Full gate set re-run at b48 on **new gate seeds 2101–2705** (Actions, first wa
 - Rating: Expert 1830 (+277 over Hard from 83.1%). Strength note rows: b48 maps from these games, Germany its b16 row.
 - **Not verified:** a real iPhone; the 3p seat-order effect appears again (Expert after HoardCards 43.4% vs 38.5%; label-swap test passes).
 
+## Phase 2 research checkpoint (2026-12-15, before building)
+| Source | What it says | What we take |
+|---|---|---|
+| Lorentz 2008/2016 (via the MCTS review [Świechowski et al. 2021](https://arxiv.org/pdf/2103.04931)) | Cutting playouts short and scoring with an evaluation function helps in several board games; the best cut point depends on the evaluator; "even a weak function can compare favorably to a long random playout" | Our playouts are not random (Hard plays them), so the bar is higher: measure, don't assume |
+| [Lanctot, Winands, Pepels, Sturtevant 2014](https://arxiv.org/pdf/1406.0486) | Early playout termination with heuristic evaluations improved play in Lines of Action, Amazons, Breakthrough | Same idea, truncated playouts (`d<N>`) |
+| Silver et al. 2016 (AlphaGo, Nature) | Leaf value = 50/50 mix of value net and full rollout beat either alone | Blend option (`vmix`); and the idea that full games stay in the decision |
+| Catan Expert phase 2 (ours) | Net alone did not beat the hand score; a 50/50 blend did; derived inputs helped | Evaluator first, then the net, ablation with/without derived inputs |
+
+## Phase 2 results (measured 2026-12-15, branch expert-phase2; tuning seeds 21-29, USA 2p head-to-head vs b48)
+**1. Truncated playouts scored by the hand evaluator lose badly** (Actions, 1,000 games each vs b48): b96 cut at 20 decisions 17.2% (15.0–19.7), b192 cut at 10 11.8%, b144 cut at 6 9.1%. The hand evaluator (expected final points per seat from Hard's plan, ticket odds, spare trains, longest route; `js/expert-eval.js`) predicts the winner poorly: held-out log-loss 0.66 vs 0.693 for an even guess. Worse, a cheap deterministic score is *biased*, and the paired lead test then passes on bias: on 129 positions the hand-scored search left the base move 66 times, b48 only 9 times.
+**2. Truncated playouts scored by the value net still lose** (600 games each): b96 cut at 20, net leaf 28.2% (24.7–31.9); with a stricter deviation rule (lead 0.06, 3 standard errors) 44.5% (40.6–48.5). The net deviates 36/129 (still ~4x b48).
+**3. What works: screen, then verify** (`c<k>/f<F>`): the net-scored short playouts only choose *which* candidate to test; the base move and that challenger then play F full games each on fresh worlds, and the same paired-lead rule decides. When no challenger screens at least level with the base move, the base move is kept at once. c6/f24: **50.2% (46.2–54.2) vs b48 over 600 games** (equal) at **0.63x b48's think time** (laptop, 66 positions); it left the base move 5/129 times.
+**4. Value nets** (`.github/workflows/net.yml` → `tools/net-data.js` → `tools/net-train.py`, PyTorch CPU on Actions; JS forward pass `js/expert-eval.js`, weights `js/expert-net-<map>.js`, float16, JS = PyTorch within 1e-4 on 20 held-out records, test fails with the wrong weights). Data: games 47% Hard v Hard, 47% Expert's base policy v Hard, 6–10% Expert b16 v Hard; 4 turn-start positions a game, each from both seats' views, label = who won; whole games held out (id % 10 = 0). Per-seat MLP (route owner from that seat's side, viewer's tickets, raw + derived numbers) → softmax over seats, 21k weights, 58 KB file.
+
+| Net | Data | Held-out log-loss (all / early / mid / late) | Hand evaluator | Even guess |
+|---|---|---|---|---|
+| USA 2p, raw + derived | 160k games, 1.28M positions | **0.540** / 0.599 / 0.558 / 0.401 | 0.660 | 0.693 |
+| USA 2p, raw only (ablation) | same | 0.556 / 0.601 / 0.565 / 0.459 | | |
+| USA 2p, raw + derived, 2x wider (h1 128) | same | 0.542 (overfits after epoch 3: data-limited) | | |
+| Germany 2p, raw + derived | 60k games, 480k positions | **0.576** / 0.654 / 0.605 / 0.402 | 0.811 | 0.693 |
+
+Derived inputs help most late in the game (0.401 vs 0.459).
+**5. Ablation in play** (USA 2p vs b48, 1,000 games each, seed 25, c6/f24): with derived inputs **53.1% (50.0–56.2)**, raw only 54.5% (51.4–57.6): no difference in strength we can see; the raw-only net cost about twice the think time on the same runner type (262 vs 128 ms a decision; it screens less sharply, so more full verifications). The derived net stays.
+**6. Spending the saved time on verification** (USA 2p vs b48; think time = mean ms a decision relative to b48, laptop Node, 112 positions, interleaved so machine load hits all alike):
+
+| Knobs | Net | Games (seed) | Win vs b48 (95%) | Think time vs b48 |
+|---|---|---|---|---|
+| c6/f24 | first (laptop) | 600 (23) | 50.2% (46.2–54.2) | |
+| c6/f24 | Actions | 1,000 (25) | 53.1% (50.0–56.2) | 0.61x |
+| c6/f40 | first | 800 (24) | 56.4% (52.9–59.8) | |
+| c8/f32/p2 (verify 2 challengers) | first | 800 (24) | 54.8% (51.3–58.2) | |
+| **c6/f32** | Actions | 1,000 (27) | **57.0% (53.9–60.0)** | **0.72x** |
+| c6/f40 | Actions | 1,000 (27) | 57.2% (54.1–60.2) | 0.85x |
+
+f40 adds nothing over f32, so **c6/f32 is the candidate** (more strength than b48 for less mean think time; its slowest moves are longer, p95 ~1.0–1.1x b48 in Node).
+**7. Germany: not fixed.** The Germany net (log-loss 0.576) screens less sharply and Germany has more candidates, so verification runs on most moves: c6/f24 cost 1.06x b48, c4/f16 0.66x b48 but only **41.3% (37.5–45.3) vs b48** (600 games, seed 26) and in WebKit its p95 was 2.7x b16's (over 1.5 s). Germany keeps v1 b16; its net stays in `data/nets/` for later. Getting Germany to b48 strength under 1.5 s needs a faster Germany playout (passenger scoring in Hard's planner), not the evaluator. A net screens only its own map and player count; elsewhere Expert plays the phase-1 search move for move (test).
+
+**8. Gates for Expert v2.0 (commit d0e7c3e, new seeds, each run once, all passed → shipped).** JSON in `docs/strength/2026-12-15-v2-gate-*.json`.
+
+| Gate | Games (seed) | Result | Needed | v1 b48 |
+|---|---|---|---|---|
+| v2.0 vs v1 b48 head to head, USA 2p | 4,000 (3101) | **55.2% (53.7–56.8)** | interval above 50% | – |
+| v2.0 vs frozen Hard, USA 2p | 4,000 (3201) | **86.8% (85.7–87.8)** | above 50% | 83.1% |
+| HoardCards vs v2.0 | 1,000 (3501) | 24.3% (21.8–27.1) | below 50% | 28.8% |
+| Blocker / LongRoute / Hungry / Blind vs v2.0 | 1,000 each (3502–3505) | 10.6 / 3.1 / 2.8 / 7.2% | below 50% | 13.0 / 6.4 / 3.5 / 13.8% |
+| 3p, 4p, real-table 3p, other maps | – | not re-run: v2.0 plays move for move like b48 there (tests/expert-net.test.js) | | |
+| WebKit 393 px, USA, 125 moves, interleaved with b48 on the same positions (laptop at ~25% load) | – | v2.0 median 57 ms, **p95 583 ms**, max 935 ms; b48 173 / 396 / 748 ms | p95 ≤ 1.5 s | |
+| WebKit 393 px, Germany (b16, unchanged), 82 moves | – | median 286 ms, p95 725 ms, max 1,549 ms | p95 ≤ 1.5 s | |
+
+Arena ms a decision on Actions (234 for v2.0 vs Hard, 183 for b48's gate) ran on different runner CPUs, so it doesn't compare; the fair measures are the interleaved ones (Node mean 0.72x b48, WebKit table above).
+
 ## Compute (reasoned; replaced by phase 0's measured numbers)
 One Expert seat ≈ 65 decisions a game; at ~0.3 s a decision ≈ 20 s a game. 4,000 games ≈ 22 CPU-hours ≈ 4 job-hours on 4-core runners (~25 min wall on 10 jobs). Phase 1 total (gates 1–4, ~25,000 games, real tables with 2 Experts) ≈ ~250 CPU-hours ≈ 60 job-hours, about one wave of 10 jobs. Laptop only builds and spot-checks (≤ 2 heavy processes).
 

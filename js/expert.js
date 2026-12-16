@@ -15,9 +15,11 @@
   const AI = isNode ? require('./ai.js') : root.TTRAI;
   const X = AI._x;
   const { COLORS, LOCO } = T;
-  const VERSION = 'v1.0';
+  // v2.0 (phase 2): where a value net exists for the map and player count (USA 2p), screen then verify (c6/f32);
+  // everywhere else exactly v1's search (b48; Germany b16)
+  const VERSION = 'v2.0';
   const STYLES = ['neutral', 'blocker', 'long'];
-  const DEFAULT = Object.freeze({ budget: 48, slip: 0, style: 'neutral', maxMs: 0, lead: 0.02, z: 2, sigma: 12, beta: 6, base: 'hoard', hoard: 22, model: 1 });
+  const DEFAULT = Object.freeze({ budget: 48, slip: 0, style: 'neutral', maxMs: 0, lead: 0.02, z: 2, sigma: 12, beta: 6, base: 'hoard', hoard: 22, model: 1, depth: 0, temp: 12, leaf: 'net', net: '', screen: 6, verify: 32, gap: 0, top: 1 });
   const HOARDER = Object.freeze({ base: 'hoard', hoard: 22 }); // how a rival that looks like a hoarder is played out
   // maps where the default budget would break the speed limit (p95 <= 1.5 s, WebKit 393 px): their own gated budget.
   // Used only when the knobs don't name a budget (the page); arena tables always name theirs.
@@ -45,11 +47,20 @@
       else if (/^h\d+$/.test(part)) { o.base = 'hoard'; o.hoard = +part.slice(1); }
       else if (part === 'hard') o.base = 'hard';
       else if (/^m[01]$/.test(part)) o.model = +part.slice(1);
+      else if (/^d\d+$/.test(part)) o.depth = +part.slice(1);
+      else if (/^q[\d.]+$/.test(part)) o.temp = +part.slice(1);
+      else if (/^v(hand|net|mix)$/.test(part)) o.leaf = part.slice(1);
+      else if (/^c\d+$/.test(part)) o.screen = +part.slice(1);
+      else if (/^f\d+$/.test(part)) o.verify = +part.slice(1);
+      else if (/^e-?[\d.]+$/.test(part)) o.gap = +part.slice(1);
+      else if (/^p\d+$/.test(part)) o.top = +part.slice(1);
+      else if (/^w[\w-]+$/.test(part)) o.net = part.slice(1);
       else if (STYLES.includes(part)) o.style = part;
     }
     return o;
   }
-  const tagOf = o => 'expert@' + VERSION + '/b' + o.budget + '/s' + o.slip + '/' + o.style + (o.lead !== DEFAULT.lead ? '/l' + o.lead : '') + (o.beta !== DEFAULT.beta ? '/k' + o.beta : '') + (o.z !== DEFAULT.z ? '/z' + o.z : '') + (o.sigma !== DEFAULT.sigma ? '/g' + o.sigma : '') + (o.base === 'hard' ? '/hard' : o.hoard !== DEFAULT.hoard ? '/h' + o.hoard : '') + (o.model !== DEFAULT.model ? '/m' + o.model : '');
+  const tagOf = o => 'expert@' + VERSION + '/b' + o.budget + '/s' + o.slip + '/' + o.style + (o.lead !== DEFAULT.lead ? '/l' + o.lead : '') + (o.beta !== DEFAULT.beta ? '/k' + o.beta : '') + (o.z !== DEFAULT.z ? '/z' + o.z : '') + (o.sigma !== DEFAULT.sigma ? '/g' + o.sigma : '') + (o.base === 'hard' ? '/hard' : o.hoard !== DEFAULT.hoard ? '/h' + o.hoard : '') + (o.model !== DEFAULT.model ? '/m' + o.model : '') + (o.depth ? '/d' + o.depth : '') + (o.temp !== DEFAULT.temp ? '/q' + o.temp : '') + (o.leaf !== DEFAULT.leaf ? '/v' + o.leaf : '') + (o.net ? '/w' + o.net : '') +
+    (o.screen !== DEFAULT.screen || o.verify !== DEFAULT.verify || o.gap !== DEFAULT.gap || o.top !== DEFAULT.top ? '/c' + o.screen + '/f' + o.verify + '/e' + o.gap + '/p' + o.top : '');
 
   const INPLACE = Object.freeze({ inPlace: true }); // playouts change their own throwaway copy of a world
   function seatToMove(s) { return s.phase === 'setup' ? s.players.findIndex(p => p.pending) : s.turn; }
@@ -264,9 +275,13 @@
 
   // ---------------------------------------------------------------- search
   // pol[i]: knobs of the policy seat i plays in the playout (null = Hard)
-  function playout(s, seat, pol) {
+  function playout(s, seat, pol, o) {
     let steps = 0;
+    const depth = (o && o.depth) || 0;
     while (s.phase !== 'over') {
+      // truncated playout (phase 2): after `depth` decisions, at the next turn start, the evaluator scores the world
+      if (depth && steps >= depth && s.phase === 'main' && s.drew === 0 && !s.pendingTunnel && !s.players[s.turn].pending)
+        return { leaf: true, value: leafValue(s, seat, o), win: 0, margin: 0, steps };
       if (++steps > 4000) break;
       const p = seatToMove(s), v = lite(s);
       let a = AI.choose(v, p, 'hard', null);
@@ -302,6 +317,8 @@
     const worlds = [];
     const world = i => { while (worlds.length <= i) worlds.push(I.sampleWorld(v, seat, P, rnd)); return worlds[i]; };
     const C = cands.map((a, i) => ({ a, i, n: 0, win: 0, val: 0, margin: 0, res: [], dead: false }));
+    // screening needs the map's net (or the hand evaluator, if asked for); without one, the plain search
+    if (o.screen && (o.leaf === 'hand' || netFor(o, v))) return screenThenVerify(o, v, seat, h, C, world, pol, stats, t0, rand);
     let alive = C.slice();
     const rounds = Math.max(1, Math.ceil(Math.log2(C.length)));
     const perRound = Math.floor(o.budget / rounds);
@@ -315,7 +332,7 @@
           let s;
           try { s = T.apply(world(x.n), x.a); } catch (e) { x.dead = true; break; } // move not possible in this world
           s.log.length = 0;
-          const r = playout(s, seat, pol);
+          const r = playout(s, seat, pol, o);
           const val = valueOf(r, o.sigma);
           x.n++; x.win += r.win; x.val += val; x.margin += r.margin; x.res.push(val); stats.playouts++; stats.steps += r.steps;
         }
@@ -350,12 +367,84 @@
     stats.pick = pick.i; stats.value = +(pick.val / pick.n).toFixed(3); stats.hardValue = +(hx.val / hx.n).toFixed(3); stats.winRate = +(pick.win / pick.n).toFixed(3);
     return a;
   }
+  // Screen, then verify (phase 2, knobs c<k>/f<F>/e<gap>/t<top>): every candidate gets k cheap playouts cut short
+  // after `depth` decisions and scored by the evaluator; the best `top` challengers whose screened value is within
+  // `gap` of the base move (or above it) then meet the base move in F full playouts each on fresh worlds (no
+  // selection bias), and the usual paired-lead rule decides. Nothing close after screening: the base move, at once.
+  // The evaluator only chooses what to verify; every deviation is still decided by full games.
+  function screenThenVerify(o, v, seat, h, C, world, pol, stats, t0, rand) {
+    const deadline = o.maxMs ? t0 + o.maxMs : Infinity;
+    const so = Object.assign({}, o, { depth: o.depth || 20 }), fo = Object.assign({}, o, { depth: 0 });
+    const one = (x, wi, opts, into) => {
+      let s;
+      try { s = T.apply(world(wi), x.a); } catch (e) { x.dead = true; return false; }
+      s.log.length = 0;
+      const r = playout(s, seat, pol, opts);
+      into.push(valueOf(r, o.sigma)); stats.playouts++; stats.steps += r.steps;
+      if (!r.leaf) { x.n++; x.win += r.win; x.margin += r.margin; }
+      return true;
+    };
+    const k = o.screen;
+    for (const x of C) { x.scr = []; for (let i = 0; i < k && !x.dead; i++) { if (now() > deadline) break; one(x, i, so, x.scr); } }
+    const mean = a => (a.length ? a.reduce((p, q) => p + q, 0) / a.length : -1);
+    const hx = C[0];
+    stats.screen = C.map(x => +mean(x.scr).toFixed(3));
+    const base = mean(hx.scr);
+    const ch = C.slice(1).filter(x => !x.dead && x.scr.length === hx.scr.length && mean(x.scr) >= base - o.gap)
+      .sort((x, y) => mean(y.scr) - mean(x.scr)).slice(0, o.top);
+    if (!ch.length || hx.dead) { stats.ms = now() - t0; lastStats = stats; return h; }
+    // verify on worlds k .. k + F - 1
+    const F = o.verify;
+    hx.res = []; for (const x of ch) x.res = [];
+    for (let i = 0; i < F; i++) {
+      if (now() > deadline) break;
+      if (!one(hx, k + i, fo, hx.res)) break;
+      for (const x of ch) if (!x.dead && x.res.length === i) one(x, k + i, fo, x.res);
+    }
+    let pick = hx, best = 0;
+    for (const x of ch) {
+      const m = Math.min(x.res.length, hx.res.length);
+      if (x.dead || m < 4) continue;
+      let d = 0, d2 = 0;
+      for (let i = 0; i < m; i++) { const e = x.res[i] - hx.res[i]; d += e; d2 += e * e; }
+      const mu = d / m, sd = Math.sqrt(Math.max(0, d2 / m - mu * mu) * m / (m - 1));
+      const zs = sd > 0 ? mu / (sd / Math.sqrt(m)) : (mu > 0 ? Infinity : 0);
+      if (mu >= o.lead && zs >= o.z && mu > best) { best = mu; pick = x; }
+    }
+    stats.ms = now() - t0; lastStats = stats;
+    stats.pick = pick.i; stats.value = +mean(pick.res).toFixed(3); stats.hardValue = +mean(hx.res).toFixed(3); stats.winRate = pick.n ? +(pick.win / pick.n).toFixed(3) : 0;
+    return Object.assign({}, pick.a);
+  }
   // a playout's worth: the win chance its final margin implies, 1 / (1 + e^(-margin / sigma)) (sigma 0 = win/tie/loss
   // only). A shared win (equal after every tie-break) is worth the share. Margin = my total - best rival's total.
   function valueOf(r, sigma) {
+    if (r.leaf) return r.value;
     if (!sigma) return r.win;
     if (r.margin === 0) return r.win;
     return 1 / (1 + Math.exp(-r.margin / sigma));
+  }
+  // the evaluator's win chance for `seat` in a (full, sampled) world cut short: 'hand' = expected final points
+  // per seat (js/expert-eval.js), softmax with temperature o.temp
+  const EVAL = () => (isNode ? require('./expert-eval.js') : root.TTRExpertEval);
+  // 'net' = the map's value net from this seat's side (js/expert-net-<map>.js; o.net names another weights file in
+  // data/nets/, Node only, for experiments); 'mix' = the mean of the two. null = no net for this map.
+  const netW = {};
+  function weights(name, mapId) {
+    const k = (name || '') + '@' + mapId;
+    if (k in netW) return netW[k];
+    let W = null;
+    if (isNode) { try { W = require(name ? '../data/nets/' + name + '-w.js' : './expert-net-' + mapId + '.js'); } catch (e) { W = null; } }
+    else W = (root.TTRExpertNets || {})[mapId] || null;
+    if (W && W.meta.map !== mapId) W = null;
+    return (netW[k] = W);
+  }
+  // a net is trained for one map and one player count
+  const netFor = (o, v) => { const W = weights(o.net, v.mapId); return W && W.meta.players === v.players.length ? W : null; };
+  function leafValue(s, seat, o) {
+    const E = EVAL();
+    if (o.leaf === 'hand') return E.handValue(s, seat, o.temp);
+    const v = E.netValue(weights(o.net, s.mapId), s, seat);
+    return o.leaf === 'mix' ? 0.5 * (v + E.handValue(s, seat, o.temp)) : v;
   }
   // higher value first, then Hard's move (index 0), then list order
   function cmp(x, y) { return (y.val / y.n - x.val / x.n) || (x.i - y.i); }

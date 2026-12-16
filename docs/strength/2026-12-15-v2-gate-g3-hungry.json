@@ -1,0 +1,123 @@
+{
+ "kind": "ttr-arena-merged",
+ "version": 1,
+ "commit": "13eaa19",
+ "date": "2026-12-16T06:05:54.315Z",
+ "map": "usa",
+ "deck": null,
+ "table": [
+  "tests/bots/hungry.js:hard",
+  "js/expert.js:expert"
+ ],
+ "tags": [
+  "hungry@2026-12",
+  "expert@v2.0/b48/s0/neutral"
+ ],
+ "players": 2,
+ "options": {},
+ "seed": 3504,
+ "games": 1000,
+ "gameRanges": [
+  [
+   0,
+   1000
+  ]
+ ],
+ "deals": [
+  350410512,
+  350411011
+ ],
+ "jobs": 1,
+ "procsPerJob": [
+  4
+ ],
+ "cpuSeconds": 15944,
+ "slowestJobSeconds": 3986.1,
+ "gamesPerSecPerProc": 0.063,
+ "hosts": [
+  "INTEL(R) XEON(R) PLATINUM 8573C"
+ ],
+ "raw": {
+  "games": 1000,
+  "wins": 28,
+  "ties": 0,
+  "pts": 66858,
+  "other": 130559,
+  "ms": 11574.705788000003,
+  "dec": 58682,
+  "slow": 10.726994,
+  "bySeat": [
+   [
+    14,
+    500
+   ],
+   [
+    14,
+    500
+   ]
+  ],
+  "entryWins": [
+   28,
+   972
+  ],
+  "entryPts": [
+   66858,
+   130559
+  ],
+  "seatWins": [
+   500,
+   500
+  ],
+  "hist": [
+   58680,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "report": {
+  "map": "usa",
+  "table": "tests/bots/hungry.js:hard vs 1 x js/expert.js:expert",
+  "players": 2,
+  "games": 1000,
+  "wins": 28,
+  "winRate": "2.8%",
+  "interval95": "1.9% to 4.0%",
+  "fairShare": "50.0%",
+  "sharedWins": 0,
+  "avgPoints": 66.9,
+  "avgPointsOthers": 130.6,
+  "bySeat": "2.8% 2.8%",
+  "msPerDecision": 0.2,
+  "p95Decision": "<= 10 ms",
+  "slowestDecisionMs": 10.7,
+  "entries": [
+   {
+    "entry": 0,
+    "spec": "tests/bots/hungry.js:hard",
+    "wins": 28,
+    "winRate": "2.8%",
+    "interval95": "1.9% to 4.0%",
+    "avgPoints": 66.9
+   },
+   {
+    "entry": 1,
+    "spec": "js/expert.js:expert",
+    "wins": 972,
+    "winRate": "97.2%",
+    "interval95": "96.0% to 98.1%",
+    "avgPoints": 130.6
+   }
+  ],
+  "winsBySeat": "50.0% 50.0%"
+ }
+}

@@ -28,7 +28,7 @@
     },
     {
       "id": "expert-v1.0-b48",
-      "name": "Expert v1.0, 48 playouts (shipped)",
+      "name": "Expert v1.0, 48 playouts (shipped until v2.0)",
       "spec": "js/expert.js:expert:b48/s0/neutral",
       "tag": "expert@v1.0/b48/s0/neutral",
       "mapBudget": { "germany": 16 },
@@ -43,6 +43,22 @@
         "hoardVs2Experts3p": { "games": 1002, "hoardWinPct": 18.1, "ci95": [15.8, 20.6], "seed": 2601 },
         "otherMaps2pVsHard": { "games": 1000, "winPct": { "europe": 71.7, "germany": 70.8, "switzerland": 71.4, "nordic": 70.0, "india": 79.0 }, "seeds": "2701-2705", "note": "Germany passes strength at b48 but ships b16 (speed)" },
         "speedWebKit393": { "usa": { "moves": 79, "medianMs": 136, "p95Ms": 349, "maxMs": 636 }, "germanyB48": { "moves": 82, "medianMs": 778, "p95Ms": 1985, "maxMs": 2196 }, "germanyB16": { "moves": 82, "medianMs": 337, "p95Ms": 1055, "maxMs": 1605 } }
+      }
+    },
+    {
+      "id": "expert-v2.0",
+      "name": "Expert v2.0 (shipped)",
+      "spec": "js/expert.js:expert",
+      "tag": "expert@v2.0/b48/s0/neutral",
+      "commit": "d0e7c3e",
+      "date": "2026-12-15",
+      "how": "USA 2 players: every candidate gets 6 short playouts scored by a small value net (js/expert-net-usa.js), the best challenger near the base move gets 32 full paired playouts, deviate on a 2-standard-error lead. Other maps and player counts: exactly v1.0 b48 (Germany b16).",
+      "gates": {
+        "headToHeadVsV1b48": { "games": 4000, "winPct": 55.2, "ci95": [53.7, 56.8], "seed": 3101 },
+        "usa2pVsHard": { "games": 4000, "winPct": 86.8, "ci95": [85.7, 87.8], "seed": 3201 },
+        "exploiters2p": { "games": 1000, "exploiterWinPct": { "hoard": 24.3, "blocker": 10.6, "longroute": 3.1, "hungry": 2.8, "blind": 7.2 }, "worstUpper95": 27.1, "seeds": "3501-3505" },
+        "otherTables": "3p, 4p and the other maps play move for move like v1.0 b48 (tests/expert-net.test.js), so the v1.0 b48 gates stand; not re-run.",
+        "speedWebKit393": { "usa": { "moves": 125, "medianMs": 57, "p95Ms": 583, "maxMs": 935, "v1b48SamePositions": { "medianMs": 173, "p95Ms": 396, "maxMs": 748 } }, "germanyB16": { "moves": 82, "medianMs": 286, "p95Ms": 725, "maxMs": 1549 } }
       }
     }
   ]

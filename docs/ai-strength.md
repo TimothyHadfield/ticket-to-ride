@@ -59,9 +59,13 @@ build tags per seat, games, wins per entry and per seat, Wilson intervals, seeds
 | 12-15 | HoardCards vs 2 Expert v1.0 | USA 3p | 1,002 | 26.4% (23.8-29.3) | Actions, seed 1601 |
 | 12-15 | Expert v1.0 vs frozen Hard | Europe / Germany / Switzerland / Nordic / India 2p | 1,000 each | 64.8 / 57.5 / 68.6 / 64.2 / 70.9% | Actions, seeds 1701-1705 |
 
-| 12-15 | **Expert v1.0 b48 vs frozen Hard** (shipped) | USA 2p | 4,000 | **83.1% (81.9-84.2)** | Actions, seed 2101 |
+| 12-15 | **Expert v1.0 b48 vs frozen Hard** (shipped until v2.0) | USA 2p | 4,000 | **83.1% (81.9-84.2)** | Actions, seed 2101 |
 | 12-15 | Expert b48 vs 2 / 3 frozen Hard | USA 3p / 4p | 3,000 each | 64.0% / 56.7% | Actions, seeds 2201 / 2301 |
 | 12-15 | HoardCards vs Expert b48 | USA 2p | 1,000 | 28.8% (26.1-31.7) | Actions, seed 2501 |
 | 12-15 | Expert b48 vs frozen Hard | Europe / Germany / Switzerland / Nordic / India 2p | 1,000 each | 71.7 / 70.8 / 71.4 / 70.0 / 79.0% | Actions, seeds 2701-2705 |
 
-The site ships b48 on every map but Germany (b16: b48 is too slow there, p95 2.0 s). All Expert v1.0 gates and the other exploiters are in `docs/expert-computer-plan.md` (Phase 1 results); the data/strength.json `hard-expert` rows feed the in-game strength note.
+| 12-15 | **Expert v2.0 vs Expert v1.0 b48** (head to head) | USA 2p | 4,000 | **55.2% (53.7-56.8)** | Actions, seed 3101 |
+| 12-15 | **Expert v2.0 vs frozen Hard** (shipped) | USA 2p | 4,000 | **86.8% (85.7-87.8)** | Actions, seed 3201 |
+| 12-15 | HoardCards / Blocker / LongRoute / Hungry / Blind vs Expert v2.0 | USA 2p | 1,000 each | 24.3 / 10.6 / 3.1 / 2.8 / 7.2% | Actions, seeds 3501-3505 |
+
+The site ships Expert v2.0: on USA with 2 players it uses the value net (js/expert-net-usa.js); everywhere else it plays move for move like b48, except Germany at b16 (b48 is too slow there, p95 2.0 s). All Expert v1.0 gates and the other exploiters are in `docs/expert-computer-plan.md` (Phase 1 results); the data/strength.json `hard-expert` rows feed the in-game strength note.
