@@ -1,0 +1,142 @@
+{
+ "derived": true,
+ "nf": 32,
+ "params": 21473,
+ "records": 1400000,
+ "train": 1120000,
+ "val": 140000,
+ "test": 140000,
+ "games": 160000,
+ "epochs": 10,
+ "trainSeconds": 85.3,
+ "threads": 4,
+ "handTemp": 40,
+ "history": [
+  {
+   "epoch": 1,
+   "train": 0.5783,
+   "val": 0.548,
+   "sec": 8.4
+  },
+  {
+   "epoch": 2,
+   "train": 0.551,
+   "val": 0.5408,
+   "sec": 17.1
+  },
+  {
+   "epoch": 3,
+   "train": 0.5448,
+   "val": 0.5406,
+   "sec": 25.8
+  },
+  {
+   "epoch": 4,
+   "train": 0.5408,
+   "val": 0.5419,
+   "sec": 34.5
+  },
+  {
+   "epoch": 5,
+   "train": 0.5376,
+   "val": 0.5384,
+   "sec": 42.9
+  },
+  {
+   "epoch": 6,
+   "train": 0.5347,
+   "val": 0.5391,
+   "sec": 51.3
+  },
+  {
+   "epoch": 7,
+   "train": 0.5318,
+   "val": 0.5385,
+   "sec": 59.8
+  },
+  {
+   "epoch": 8,
+   "train": 0.5297,
+   "val": 0.5383,
+   "sec": 68.2
+  },
+  {
+   "epoch": 9,
+   "train": 0.5278,
+   "val": 0.5385,
+   "sec": 76.7
+  },
+  {
+   "epoch": 10,
+   "train": 0.5269,
+   "val": 0.5385,
+   "sec": 85.3
+  }
+ ],
+ "h1": 64,
+ "drop": 0.1,
+ "lr": 0.002,
+ "wd": 0.0001,
+ "map": "usa",
+ "players": 2,
+ "seeds": [
+  7001,
+  8101
+ ],
+ "all": {
+  "positions": 140000,
+  "net": 0.5447,
+  "hand": 0.6584,
+  "uniform": 0.6931
+ },
+ "early": {
+  "positions": 54786,
+  "net": 0.6014,
+  "hand": 0.685,
+  "uniform": 0.6931
+ },
+ "mid": {
+  "positions": 56214,
+  "net": 0.56,
+  "hand": 0.6973,
+  "uniform": 0.6931
+ },
+ "late": {
+  "positions": 29000,
+  "net": 0.4081,
+  "hand": 0.5326,
+  "uniform": 0.6931
+ },
+ "expertGames": {
+  "positions": 12352,
+  "net": 0.4978,
+  "hand": 0.7078,
+  "uniform": 0.6931
+ },
+ "baseGames": {
+  "positions": 57640,
+  "net": 0.53,
+  "hand": 0.6743,
+  "uniform": 0.6931
+ },
+ "hardGames": {
+  "positions": 58008,
+  "net": 0.562,
+  "hand": 0.6361,
+  "uniform": 0.6931
+ },
+ "leagueGames": {
+  "positions": 12000,
+  "net": 0.5803,
+  "hand": 0.6383,
+  "uniform": 0.6931
+ },
+ "qmix": 0.3,
+ "lw": 3,
+ "init": "",
+ "searchValueOnly": {
+  "positions": 10322,
+  "q": 0.6139,
+  "net": 0.5895
+ }
+}
