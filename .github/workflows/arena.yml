@@ -45,6 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
+      parallel: ${{ steps.plan.outputs.parallel }}
     steps:
       - uses: actions/checkout@v4
       - id: plan
@@ -74,7 +75,9 @@ jobs:
               for (let a = 0; a < games; a += per) parts.push({ i: parts.length, run: ri, games, table, map, deck, seed, from: a, to: Math.min(games, a + per) });
             });
             if (parts.length > 10) { console.error("more than 10 jobs: " + parts.length); process.exit(1); }
-            fs.appendFileSync(e.GITHUB_OUTPUT, "matrix=" + JSON.stringify(parts) + "\n");
+            // jobs at once: at most 6 (the account job limit is shared with other projects); a run list may set "parallel" lower
+            const par = Math.max(1, Math.min(6, ...runs.map(c => parseInt(c.parallel, 10) || 6)));
+            fs.appendFileSync(e.GITHUB_OUTPUT, "matrix=" + JSON.stringify(parts) + "\nparallel=" + par + "\n");
             console.log(parts.length + " jobs: " + JSON.stringify(parts));
           '
 
@@ -84,6 +87,7 @@ jobs:
     timeout-minutes: 340
     strategy:
       fail-fast: false
+      max-parallel: ${{ fromJSON(needs.plan.outputs.parallel) }}
       matrix:
         part: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
