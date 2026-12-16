@@ -301,6 +301,7 @@
     const o = budgetFor((ctx && ctx.knobs) ? parseKnobs(ctx.knobs) : this && this.knobs ? this.knobs : Object.assign({}, DEFAULT), v.mapId);
     rand = rand || Math.random;
     const t0 = now();
+    lastStats = null; // stats() describes this decision only
     const hard = hardMove(v, seat);
     if (!hard || v.phase === 'over') return hard;
     const h = baseMove(v, seat, o, hard);

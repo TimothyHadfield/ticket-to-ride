@@ -28,10 +28,15 @@ def load(paths):
         a = np.fromfile(f, dtype=np.uint8)
         if a.size == 0:
             continue
-        arrs.append(a.reshape(-1, m['recBytes'])); metas.append(m)
-    m0 = metas[0]
+        a = a.reshape(-1, m['recBytes'])
+        if 'q' not in m:  # version 1 records (no search value): append q = NaN per seat, same offsets otherwise
+            pad = np.tile(np.full(m['P'], np.nan, dtype='<f2').view(np.uint8), (a.shape[0], 1))
+            a = np.concatenate([a, pad], 1)
+            m = dict(m, q=m['nf16'], nf16=m['nf16'] + m['P'], recBytes=m['recBytes'] + 2 * m['P'])
+        arrs.append(a); metas.append(m)
+    m0 = max(metas, key=lambda m: m.get('version', 1))
     for m in metas:
-        assert m['recBytes'] == m0['recBytes'] and m['map'] == m0['map'] and m['P'] == m0['P'], 'mixed data layouts'
+        assert m['recBytes'] == m0['recBytes'] and m['map'] == m0['map'] and m['P'] == m0['P'] and m['q'] == m0['q'], 'mixed data layouts'
     return np.concatenate(arrs), m0, metas
 
 
@@ -51,10 +56,20 @@ class Data:
         self.est = B[:, L['est']:L['est'] + P].astype(np.float32) * 100
         self.own = B[:, L['own']:L['own'] + L['routes']].astype(np.int64)
         self.tix = B[:, L['tix']:L['tix'] + L['ntix']].astype(np.int64)
+        self.q = B[:, L['q']:L['q'] + P].astype(np.float32)          # search value per relative seat (NaN = none)
+        self.hasq = np.isfinite(self.q).all(1)
         self.N = R.shape[0]
 
+    def target(self, qmix):
+        # training target: the winner, mixed with the search's own value where every seat has one (Catan phase 3)
+        y = self.win.copy()
+        if qmix > 0:
+            s = self.hasq
+            y[s] = (1 - qmix) * y[s] + qmix * self.q[s]
+        return y
 
-def batch(D, idx, L, derived):
+
+def batch(D, idx, L, derived, Y=None):
     P, NR, ND, Rn, Tn = D.P, L['NR'], L['ND'], L['routes'], L['tickets']
     g = torch.from_numpy(D.g[idx].astype(np.float32))
     f = torch.from_numpy(D.f[idx].astype(np.float32))
@@ -69,7 +84,7 @@ def batch(D, idx, L, derived):
     t1 = torch.zeros(len(idx), Tn + 1)
     t1.scatter_(1, torch.where(tix < 0, torch.full_like(tix, Tn), tix), 1.0)
     t1 = t1[:, :Tn]
-    y = torch.from_numpy(D.win[idx])
+    y = torch.from_numpy((D.win if Y is None else Y)[idx])
     return g, f, mine, theirs, t1, y
 
 
@@ -125,6 +140,9 @@ def main():
     ap.add_argument('--h1', type=int, default=64)
     ap.add_argument('--drop', type=float, default=0.1)
     ap.add_argument('--out', default='out/net')
+    ap.add_argument('--qmix', type=float, default=0.0)   # target = (1 - qmix) x winner + qmix x search value (where known)
+    ap.add_argument('--lw', type=int, default=1)         # league records (kind 3) seen this many times an epoch
+    ap.add_argument('--init', default='')                # start from these weights (an earlier <out>-w.js)
     a = ap.parse_args()
     torch.set_num_threads(a.threads); torch.manual_seed(a.seed); np.random.seed(a.seed)
     t0 = time.time()
@@ -136,16 +154,30 @@ def main():
     va = tr[(D.gid[tr] % 10) == 5]; tr = tr[(D.gid[tr] % 10) != 5]
     print(f'records {D.N} train {len(tr)} val {len(va)} test {len(te)} nf {nf} load {time.time() - t0:.1f}s', flush=True)
     net = Net(L['NG'], nf, L['routes'], L['tickets'], h1=a.h1, drop=a.drop)
+    if a.init:
+        txt = open(a.init).read(); W0 = json.loads(txt[txt.index('const W = ') + 10:txt.index(';\n')])
+        def tw(k):
+            shp, b = W0['t'][k]; return torch.from_numpy(np.frombuffer(base64.b64decode(b), dtype='<f2').astype(np.float32).reshape(shp))
+        with torch.no_grad():
+            for k, p in [('wg', net.wg), ('wf', net.wf), ('wm', net.wm), ('wo', net.wo), ('wt', net.wt), ('b1', net.b1), ('w2', net.l2.weight), ('b2', net.l2.bias),
+                         ('w3', net.l3.weight), ('b3', net.l3.bias), ('b4', net.l4.bias)]:
+                p.copy_(tw(k))
+            net.l4.weight.copy_(tw('w4').view(1, -1))
+        print('init from', a.init, flush=True)
     nparams = sum(p.numel() for p in net.parameters())
+    Y = D.target(a.qmix)
+    lg = tr[D.kind[tr] == 3]
+    print(f'league train records {len(lg)} with q {int(D.hasq[tr].sum())} qmix {a.qmix} lw {a.lw}', flush=True)
+    ntr = len(tr) + (a.lw - 1) * len(lg)
     opt = torch.optim.AdamW(net.parameters(), lr=a.lr, weight_decay=a.wd)
-    steps = a.epochs * math.ceil(len(tr) / a.bs)
+    steps = a.epochs * math.ceil(ntr / a.bs)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps, pct_start=0.1)
     best, best_state, hist = 1e9, None, []
     t1 = time.time()
     for ep in range(a.epochs):
-        net.train(); perm = np.random.permutation(tr); tot = 0.0; k = 0
+        net.train(); perm = np.random.permutation(np.concatenate([tr] + [lg] * (a.lw - 1))); tot = 0.0; k = 0
         for i in range(0, len(perm), a.bs):
-            g, f, mi, th, tt, y = batch(D, perm[i:i + a.bs], L, a.derived)
+            g, f, mi, th, tt, y = batch(D, perm[i:i + a.bs], L, a.derived, Y)
             loss = -(y * torch.log_softmax(net(g, f, mi, th, tt), 1)).sum(1).mean()
             opt.zero_grad(); loss.backward(); opt.step(); sched.step()
             tot += loss.item() * len(y); k += len(y)
@@ -177,7 +209,12 @@ def main():
         'history': hist, 'h1': a.h1, 'drop': a.drop, 'lr': a.lr, 'wd': a.wd, 'map': L['map'], 'players': L['P'], 'seeds': sorted(set(m['seed'] for m in metas)),
         'all': split(np.ones(len(te), bool)), 'early': split(tn < 30), 'mid': split((tn >= 30) & (tn < 60)), 'late': split(tn >= 60),
         'expertGames': split(D.kind[te] == 2), 'baseGames': split(D.kind[te] == 1), 'hardGames': split(D.kind[te] == 0),
+        'leagueGames': split(D.kind[te] == 3), 'qmix': a.qmix, 'lw': a.lw, 'init': a.init,
     }
+    sq = D.hasq[te]
+    if sq.any():  # how well the search value alone predicts the winner, on the same positions
+        qv = np.clip(D.q[te][sq], 1e-4, 1); qv = qv / qv.sum(1, keepdims=True)
+        res['searchValueOnly'] = {'positions': int(sq.sum()), 'q': round(ll(np.log(qv), y[sq]), 4), 'net': round(ll(lp[sq], y[sq]), 4)}
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     json.dump(res, open(a.out + '.json', 'w'), indent=1)
     print(json.dumps({k: res[k] for k in ['all', 'early', 'mid', 'late', 'trainSeconds', 'params']}, indent=1))
@@ -190,7 +227,8 @@ def main():
     with open(a.out + '-w.js', 'w') as fo:
         fo.write('// GENERATED by tools/net-train.py: Expert value net weights (float16, base64). Never hand-edit.\n')
         fo.write('(function (root) { const W = ' + json.dumps(out) + ';\n')
-        fo.write("  if (typeof module !== 'undefined' && module.exports) module.exports = W; else (root.TTRExpertNets = root.TTRExpertNets || {})[W.meta.map] = W;\n")
+        # page key: the map id (2 players), else <map>-<n>p
+        fo.write("  if (typeof module !== 'undefined' && module.exports) module.exports = W; else (root.TTRExpertNets = root.TTRExpertNets || {})[W.meta.map + (W.meta.players === 2 ? '' : '-' + W.meta.players + 'p')] = W;\n")
         fo.write("})(typeof self !== 'undefined' ? self : typeof window !== 'undefined' ? window : globalThis);\n")
     pick = te[:20]
     lp20 = evaluate(net, D, pick, L, a.derived)
