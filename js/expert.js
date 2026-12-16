@@ -17,14 +17,18 @@
   const { COLORS, LOCO } = T;
   // v2.0 (phase 2): where a value net exists for the map and player count (USA 2p), screen then verify (c6/f32);
   // everywhere else exactly v1's search (b48; Germany b16)
-  const VERSION = 'v2.0';
+  // v2.1 (phase 3): Germany 2p screens with its own net and cheaper knobs (MAP_KNOBS); USA 3p has its own net (c6/f32)
+  const VERSION = 'v2.1';
   const STYLES = ['neutral', 'blocker', 'long'];
   const DEFAULT = Object.freeze({ budget: 48, slip: 0, style: 'neutral', maxMs: 0, lead: 0.02, z: 2, sigma: 12, beta: 6, base: 'hoard', hoard: 22, model: 1, depth: 0, temp: 12, leaf: 'net', net: '', screen: 6, verify: 32, gap: 0, top: 1 });
   const HOARDER = Object.freeze({ base: 'hoard', hoard: 22 }); // how a rival that looks like a hoarder is played out
   // maps where the default budget would break the speed limit (p95 <= 1.5 s, WebKit 393 px): their own gated budget.
   // Used only when the knobs don't name a budget (the page); arena tables always name theirs.
+  // Phase 3: such a map also gets its own screen-then-verify knobs (used only when its net is loaded; without it the
+  // plain search with that budget, exactly as before).
   const MAP_BUDGET = Object.freeze({ germany: 16 });
-  const budgetFor = (o, mapId) => (o.budgetSet || !MAP_BUDGET[mapId] ? o : Object.assign({}, o, { budget: MAP_BUDGET[mapId] }));
+  const MAP_KNOBS = Object.freeze({ germany: Object.freeze({ budget: 16, screen: 2, verify: 12, gap: -0.04, sdepth: 8 }) });
+  const budgetFor = (o, mapId) => (o.budgetSet || !MAP_KNOBS[mapId] ? o : Object.assign({}, o, MAP_KNOBS[mapId]));
 
   function mulberry(a) { a = a >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -60,7 +64,7 @@
     return o;
   }
   const tagOf = o => 'expert@' + VERSION + '/b' + o.budget + '/s' + o.slip + '/' + o.style + (o.lead !== DEFAULT.lead ? '/l' + o.lead : '') + (o.beta !== DEFAULT.beta ? '/k' + o.beta : '') + (o.z !== DEFAULT.z ? '/z' + o.z : '') + (o.sigma !== DEFAULT.sigma ? '/g' + o.sigma : '') + (o.base === 'hard' ? '/hard' : o.hoard !== DEFAULT.hoard ? '/h' + o.hoard : '') + (o.model !== DEFAULT.model ? '/m' + o.model : '') + (o.depth ? '/d' + o.depth : '') + (o.temp !== DEFAULT.temp ? '/q' + o.temp : '') + (o.leaf !== DEFAULT.leaf ? '/v' + o.leaf : '') + (o.net ? '/w' + o.net : '') +
-    (o.screen !== DEFAULT.screen || o.verify !== DEFAULT.verify || o.gap !== DEFAULT.gap || o.top !== DEFAULT.top ? '/c' + o.screen + '/f' + o.verify + '/e' + o.gap + '/p' + o.top : '');
+    (o.screen !== DEFAULT.screen || o.verify !== DEFAULT.verify || o.gap !== DEFAULT.gap || o.top !== DEFAULT.top ? '/c' + o.screen + '/f' + o.verify + '/e' + o.gap + '/p' + o.top : '') + (o.sdepth ? '/sd' + o.sdepth : '');
 
   const INPLACE = Object.freeze({ inPlace: true }); // playouts change their own throwaway copy of a world
   function seatToMove(s) { return s.phase === 'setup' ? s.players.findIndex(p => p.pending) : s.turn; }
@@ -301,6 +305,7 @@
     const o = budgetFor((ctx && ctx.knobs) ? parseKnobs(ctx.knobs) : this && this.knobs ? this.knobs : Object.assign({}, DEFAULT), v.mapId);
     rand = rand || Math.random;
     const t0 = now();
+    lastStats = null; // stats() describes this decision only
     const hard = hardMove(v, seat);
     if (!hard || v.phase === 'over') return hard;
     const h = baseMove(v, seat, o, hard);
@@ -374,7 +379,7 @@
   // The evaluator only chooses what to verify; every deviation is still decided by full games.
   function screenThenVerify(o, v, seat, h, C, world, pol, stats, t0, rand) {
     const deadline = o.maxMs ? t0 + o.maxMs : Infinity;
-    const so = Object.assign({}, o, { depth: o.depth || 20 }), fo = Object.assign({}, o, { depth: 0 });
+    const so = Object.assign({}, o, { depth: o.sdepth || o.depth || 20 }), fo = Object.assign({}, o, { depth: 0 });
     const one = (x, wi, opts, into) => {
       let s;
       try { s = T.apply(world(wi), x.a); } catch (e) { x.dead = true; return false; }
@@ -429,21 +434,22 @@
   // 'net' = the map's value net from this seat's side (js/expert-net-<map>.js; o.net names another weights file in
   // data/nets/, Node only, for experiments); 'mix' = the mean of the two. null = no net for this map.
   const netW = {};
-  function weights(name, mapId) {
-    const k = (name || '') + '@' + mapId;
+  // a net is trained for one map and one player count: js/expert-net-<map>.js (2 players) or -<map>-<n>p.js
+  // (page: TTRExpertNets[<map>] or [<map>-<n>p])
+  function weights(name, mapId, players) {
+    const key = mapId + (players === 2 ? '' : '-' + players + 'p'), k = (name || '') + '@' + key;
     if (k in netW) return netW[k];
     let W = null;
-    if (isNode) { try { W = require(name ? '../data/nets/' + name + '-w.js' : './expert-net-' + mapId + '.js'); } catch (e) { W = null; } }
-    else W = (root.TTRExpertNets || {})[mapId] || null;
-    if (W && W.meta.map !== mapId) W = null;
+    if (isNode) { try { W = require(name ? '../data/nets/' + name + '-w.js' : './expert-net-' + key + '.js'); } catch (e) { W = null; } }
+    else W = (root.TTRExpertNets || {})[key] || null;
+    if (W && (W.meta.map !== mapId || W.meta.players !== players)) W = null;
     return (netW[k] = W);
   }
-  // a net is trained for one map and one player count
-  const netFor = (o, v) => { const W = weights(o.net, v.mapId); return W && W.meta.players === v.players.length ? W : null; };
+  const netFor = (o, v) => weights(o.net, v.mapId, v.players.length);
   function leafValue(s, seat, o) {
     const E = EVAL();
     if (o.leaf === 'hand') return E.handValue(s, seat, o.temp);
-    const v = E.netValue(weights(o.net, s.mapId), s, seat);
+    const v = E.netValue(weights(o.net, s.mapId, s.players.length), s, seat);
     return o.leaf === 'mix' ? 0.5 * (v + E.handValue(s, seat, o.temp)) : v;
   }
   // higher value first, then Hard's move (index 0), then list order

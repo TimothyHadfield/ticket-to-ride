@@ -67,5 +67,13 @@ build tags per seat, games, wins per entry and per seat, Wilson intervals, seeds
 | 12-15 | **Expert v2.0 vs Expert v1.0 b48** (head to head) | USA 2p | 4,000 | **55.2% (53.7-56.8)** | Actions, seed 3101 |
 | 12-15 | **Expert v2.0 vs frozen Hard** (shipped) | USA 2p | 4,000 | **86.8% (85.7-87.8)** | Actions, seed 3201 |
 | 12-15 | HoardCards / Blocker / LongRoute / Hungry / Blind vs Expert v2.0 | USA 2p | 1,000 each | 24.3 / 10.6 / 3.1 / 2.8 / 7.2% | Actions, seeds 3501-3505 |
+| 12-16 | **Expert v2.1 Germany (net, c2/f12) vs Expert b16** (head to head) | Germany 2p | 2,000 | **58.4% (56.2-60.5)** | Actions, seed 4101 |
+| 12-16 | **Expert v2.1 vs frozen Hard** (shipped) | Germany 2p | 1,000 | **62.8% (59.8-65.7)** (b16 was 57.5%) | Actions, seed 4102 |
+| 12-16 | HoardCards vs Expert b16 / vs v2.1 | Germany 2p | 1,000 each | 44.9% / 39.4% (36.4-42.5) | Actions / laptop, seed 4201 |
+| 12-16 | Blocker / LongRoute / Hungry / Blind vs Expert b16 / vs v2.1 | Germany 2p | 500 each | 36.4 / 27.4 / 13.4 / 29.2% vs 35.2 / 18.6 / 13.4 / 26.4% | Actions, seeds 4202-4205 |
+| 12-16 | **Expert v2.1 USA 3p (net, c6/f32) vs 2 Expert b48** | USA 3p | 2,001 | **38.9% (36.8-41.0)**, fair 33.3% | Actions, seed 4301 |
+| 12-16 | **Expert v2.1 vs 2 frozen Hard** (shipped) | USA 3p | 1,500 | **70.2% (67.8-72.5)** (b48 64.0%) | Actions, seed 4302 |
+| 12-16 | frozen Hard / HoardCards vs 2 Expert v2.1 | USA 3p | 1,500 / 1,002 | 6.7% (5.6-8.1) / 13.5% (11.5-15.7) (b48 11.1 / 18.1%) | Actions, seeds 4303 / 4304 |
+| 12-16 | USA 2p league net (Expert iteration 1, 6,000 games) vs Expert v2.0 | USA 2p | 1,000 each | 48.3% / 49.0%: no gain, not shipped | Actions, seed 61 |
 
-The site ships Expert v2.0: on USA with 2 players it uses the value net (js/expert-net-usa.js); everywhere else it plays move for move like b48, except Germany at b16 (b48 is too slow there, p95 2.0 s). All Expert v1.0 gates and the other exploiters are in `docs/expert-computer-plan.md` (Phase 1 results); the data/strength.json `hard-expert` rows feed the in-game strength note.
+The site ships Expert v2.1: value nets on USA 2 players (js/expert-net-usa.js), USA 3 players (js/expert-net-usa-3p.js) and Germany 2 players (js/expert-net-germany.js, with a cheaper screen c2/f12 so p95 stays near 1.15 s); everywhere else it plays move for move like b48. All Expert v1.0 gates and the other exploiters are in `docs/expert-computer-plan.md` (Phase 1 results); the data/strength.json `hard-expert` rows feed the in-game strength note.

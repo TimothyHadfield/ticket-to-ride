@@ -1,0 +1,122 @@
+{
+ "kind": "ttr-arena",
+ "version": 1,
+ "commit": "8934a74",
+ "date": "2026-12-16T17:10:05.705Z",
+ "map": "germany",
+ "deck": null,
+ "table": [
+  "tests/bots/hoard.js:hard",
+  "js/expert.js:expert"
+ ],
+ "tags": [
+  "hoard@2026-12",
+  "expert@v2.1/b48/s0/neutral"
+ ],
+ "players": 2,
+ "options": {},
+ "seed": 4201,
+ "totalGames": 1000,
+ "gameRange": [
+  0,
+  1000
+ ],
+ "deals": [
+  420112603,
+  420113102
+ ],
+ "procs": 2,
+ "seconds": 22290.4,
+ "gamesPerSec": 0.045,
+ "gamesPerSecPerProc": 0.022,
+ "host": {
+  "platform": "win32",
+  "cpus": 12,
+  "cpu": "AMD Ryzen 5 PRO 5675U with Radeon Graphics     ",
+  "node": "v24.18.0",
+  "runner": false
+ },
+ "raw": {
+  "games": 1000,
+  "wins": 394,
+  "ties": 0,
+  "pts": 214669,
+  "other": 225056,
+  "ms": 52261.553300000014,
+  "dec": 60419,
+  "slow": 113.2779,
+  "bySeat": [
+   [
+    199,
+    500
+   ],
+   [
+    195,
+    500
+   ]
+  ],
+  "entryWins": [
+   394,
+   606
+  ],
+  "entryPts": [
+   214669,
+   225056
+  ],
+  "seatWins": [
+   504,
+   496
+  ],
+  "hist": [
+   60297,
+   93,
+   24,
+   4,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "report": {
+  "map": "germany",
+  "table": "tests/bots/hoard.js:hard vs 1 x js/expert.js:expert",
+  "players": 2,
+  "games": 1000,
+  "wins": 394,
+  "winRate": "39.4%",
+  "interval95": "36.4% to 42.5%",
+  "fairShare": "50.0%",
+  "sharedWins": 0,
+  "avgPoints": 214.7,
+  "avgPointsOthers": 225.1,
+  "bySeat": "39.8% 39.0%",
+  "msPerDecision": 0.86,
+  "p95Decision": "<= 10 ms",
+  "slowestDecisionMs": 113.3,
+  "entries": [
+   {
+    "entry": 0,
+    "spec": "tests/bots/hoard.js:hard",
+    "wins": 394,
+    "winRate": "39.4%",
+    "interval95": "36.4% to 42.5%",
+    "avgPoints": 214.7
+   },
+   {
+    "entry": 1,
+    "spec": "js/expert.js:expert",
+    "wins": 606,
+    "winRate": "60.6%",
+    "interval95": "57.5% to 63.6%",
+    "avgPoints": 225.1
+   }
+  ],
+  "winsBySeat": "50.4% 49.6%"
+ }
+}

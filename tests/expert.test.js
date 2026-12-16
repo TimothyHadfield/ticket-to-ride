@@ -105,20 +105,24 @@ test('budget per map: the page default is 48, Germany keeps its own 16; a named 
   assert.match(page('b48').tag('germany'), /\/b48\//);        // a named budget wins
   assert.match(EX.withKnobs('b48').tag('germany'), /\/b48\//); // arena tables name their budget
   assert.match(EX.withKnobs({ budget: 24 }).tag('germany'), /\/b24\//);
-  // and the search really spends the map's budget
+  // and the search really spends the map's own knobs: Germany (phase 3) screens 2 short playouts a candidate with its
+  // net, then verifies with 12 full games a side; USA 2p screens 6 and verifies with 32
   const playouts = id => {
-    let most = 0;
+    let most = 0, screened = 0;
     for (let k = 20; k < 120; k += 10) {
       const s = hardGame(id, 2, 900 + k, k);
       if (s.phase !== 'main') continue;
       page(null).choose(T.view(s, s.turn), s.turn, 'expert', rng(k));
-      most = Math.max(most, EX.stats().playouts);
+      const st = EX.stats();
+      if (st.screen) { screened++; assert.ok(st.playouts <= (id === 'germany' ? 2 * st.candidates + 24 : 6 * st.candidates + 64), id + ' playouts ' + st.playouts); }
+      most = Math.max(most, st.playouts);
     }
-    return most;
+    return { most, screened };
   };
   const de = playouts('germany');
-  assert.ok(de > 0 && de <= 16, 'Germany playouts ' + de);
-  assert.ok(playouts('usa') > 16);
+  assert.ok(de.most > 0 && de.screened > 0, 'Germany ' + JSON.stringify(de));
+  assert.match(page(null).tag('germany'), /\/c2\/f12\/e-0\.04\/p1\/sd8$/);
+  assert.ok(playouts('usa').most > 16);
 });
 
 test('the arena: two halves merged = one run (wins, games, intervals)', () => {
