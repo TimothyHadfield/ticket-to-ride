@@ -193,6 +193,20 @@ Derived inputs help most late in the game (0.401 vs 0.459).
 f40 adds nothing over f32, so **c6/f32 is the candidate** (more strength than b48 for less mean think time; its slowest moves are longer, p95 ~1.0–1.1x b48 in Node).
 **7. Germany: not fixed.** The Germany net (log-loss 0.576) screens less sharply and Germany has more candidates, so verification runs on most moves: c6/f24 cost 1.06x b48, c4/f16 0.66x b48 but only **41.3% (37.5–45.3) vs b48** (600 games, seed 26) and in WebKit its p95 was 2.7x b16's (over 1.5 s). Germany keeps v1 b16; its net stays in `data/nets/` for later. Getting Germany to b48 strength under 1.5 s needs a faster Germany playout (passenger scoring in Hard's planner), not the evaluator. A net screens only its own map and player count; elsewhere Expert plays the phase-1 search move for move (test).
 
+**8. Gates for Expert v2.0 (commit d0e7c3e, new seeds, each run once, all passed → shipped).** JSON in `docs/strength/2026-12-15-v2-gate-*.json`.
+
+| Gate | Games (seed) | Result | Needed | v1 b48 |
+|---|---|---|---|---|
+| v2.0 vs v1 b48 head to head, USA 2p | 4,000 (3101) | **55.2% (53.7–56.8)** | interval above 50% | – |
+| v2.0 vs frozen Hard, USA 2p | 4,000 (3201) | **86.8% (85.7–87.8)** | above 50% | 83.1% |
+| HoardCards vs v2.0 | 1,000 (3501) | 24.3% (21.8–27.1) | below 50% | 28.8% |
+| Blocker / LongRoute / Hungry / Blind vs v2.0 | 1,000 each (3502–3505) | 10.6 / 3.1 / 2.8 / 7.2% | below 50% | 13.0 / 6.4 / 3.5 / 13.8% |
+| 3p, 4p, real-table 3p, other maps | – | not re-run: v2.0 plays move for move like b48 there (tests/expert-net.test.js) | | |
+| WebKit 393 px, USA, 125 moves, interleaved with b48 on the same positions (laptop at ~25% load) | – | v2.0 median 57 ms, **p95 583 ms**, max 935 ms; b48 173 / 396 / 748 ms | p95 ≤ 1.5 s | |
+| WebKit 393 px, Germany (b16, unchanged), 82 moves | – | median 286 ms, p95 725 ms, max 1,549 ms | p95 ≤ 1.5 s | |
+
+Arena ms a decision on Actions (234 for v2.0 vs Hard, 183 for b48's gate) ran on different runner CPUs, so it doesn't compare; the fair measures are the interleaved ones (Node mean 0.72x b48, WebKit table above).
+
 ## Compute (reasoned; replaced by phase 0's measured numbers)
 One Expert seat ≈ 65 decisions a game; at ~0.3 s a decision ≈ 20 s a game. 4,000 games ≈ 22 CPU-hours ≈ 4 job-hours on 4-core runners (~25 min wall on 10 jobs). Phase 1 total (gates 1–4, ~25,000 games, real tables with 2 Experts) ≈ ~250 CPU-hours ≈ 60 job-hours, about one wave of 10 jobs. Laptop only builds and spot-checks (≤ 2 heavy processes).
 

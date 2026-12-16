@@ -77,17 +77,17 @@
         "players": 2,
         "games": 4000,
         "winPct": {
-          "hard": 16.9,
-          "expert": 83.1
+          "hard": 13.2,
+          "expert": 86.8
         },
         "avgScore": {
-          "hard": 96.3,
-          "expert": 128
+          "hard": 92.9,
+          "expert": 129.5
         },
-        "build": "expert@v1.0/b48/s0/neutral",
-        "seed": 2101,
+        "build": "expert@v2.0/b48/s0/neutral",
+        "seed": 3201,
         "date": "2026-12-15",
-        "source": "docs/strength/2026-12-15-b48-*.json"
+        "source": "docs/strength/2026-12-15-v2-gate-*.json"
       }
     },
     "europe": {
@@ -472,5 +472,5 @@
     "gamesPerSecond": 47.2,
     "threads": 11
   },
-  "expertNote": "hard-expert rows: Expert gate games vs frozen Hard at the budget each map ships with (b48; Germany b16 for speed), GitHub Actions, gate seeds; docs/expert-computer-plan.md Phase 1 results."
+  "expertNote": "hard-expert rows: Expert gate games vs frozen Hard at the budget each map ships with (b48; Germany b16 for speed; USA is Expert v2.0 with its value net), GitHub Actions, gate seeds; docs/expert-computer-plan.md Phase 1 and Phase 2 results."
 }
