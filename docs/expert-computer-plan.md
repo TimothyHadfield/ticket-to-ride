@@ -218,6 +218,12 @@ Arena ms a decision on Actions (234 for v2.0 vs Hard, 183 for b48's gate) ran on
 
 Data cost (measured 12-16, laptop under load): a v2 v v2 league game ~55 s on the laptop (~17 s on a runner, reasoned from phase 0's 3.3x).
 
+## Phase 3 results (in progress, 2026-12-16; tuning seeds 41-61, gate seeds 4101+)
+1. **League data, USA 2p** (net run p3-l1): 12,000 games planned in 4 jobs; **2 jobs hit the 6-hour Actions limit and were lost** (a league game took ~27 s a process on the runners, not ~17). Kept: 6,000 games, 120k records, every one with the search's value q. Fix for later runs: `net-data --maxSec` stops between games (workflow: 5 h). Nets (run p3-l1t, phase-2 data + league x3): held-out log-loss on league positions **v2 net 0.5915, winner-only 0.5944, q3 (0.7 winner + 0.3 q) 0.5803, q3i (q3 warm-started from v2's net) 0.5783**; the search value alone 0.614. Screens of q3 and q3i vs v2: running.
+2. **USA 3p net** (net run p3-u3: 60k games, 45% Hard, 45% base policy, 10% b16, 6 positions a game from every seat): held-out log-loss **0.862** (even guess 1.099, hand evaluator 0.993); overfits after epoch 2 (data-limited). Screen vs 2 x b48 (Actions, seed 51, 1,500 games): **37.2% (34.8-39.7)**, fair 33.3%. Cost: Node 1.06x b48 (laptop, 67 positions, interleaved); **WebKit 393 px p95 568 ms (b48 449 ms)**. Runner arena 447 ms a decision (3 Expert seats a game). Gate running.
+3. **Germany** (no new data; the phase-2 Germany net with a cheaper screen): 2 short playouts (8 decisions) a candidate, a challenger is verified only if it screens >= 0.04 above the base move, then 12 full games a side (`MAP_KNOBS`). Laptop tuning vs b16 (240 games each): **c2/f12/e-0.04/sd8 60.8% (54.5-66.8)**, c3/f12/e-0.02 64.6% (58.3-70.4). WebKit 393 px (123 positions, interleaved): b16 p95 576 ms, **c2 variant p95 861 ms**, c3 variant 1,085 ms. The cheaper c2 variant is gated (more room under 1.5 s on a real phone). Gate running.
+4. USA 4p b48 WebKit p95 425 ms (74 positions): room for a 4p net later.
+
 ## Compute (reasoned; replaced by phase 0's measured numbers)
 One Expert seat ≈ 65 decisions a game; at ~0.3 s a decision ≈ 20 s a game. 4,000 games ≈ 22 CPU-hours ≈ 4 job-hours on 4-core runners (~25 min wall on 10 jobs). Phase 1 total (gates 1–4, ~25,000 games, real tables with 2 Experts) ≈ ~250 CPU-hours ≈ 60 job-hours, about one wave of 10 jobs. Laptop only builds and spot-checks (≤ 2 heavy processes).
 
