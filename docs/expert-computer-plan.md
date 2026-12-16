@@ -177,7 +177,21 @@ Full gate set re-run at b48 on **new gate seeds 2101–2705** (Actions, first wa
 | USA 2p, raw + derived, 2x wider (h1 128) | same | 0.542 (overfits after epoch 3: data-limited) | | |
 | Germany 2p, raw + derived | 60k games, 480k positions | **0.576** / 0.654 / 0.605 / 0.402 | 0.811 | 0.693 |
 
-Derived inputs help most late in the game (0.401 vs 0.459). A net screens only its own map and player count; elsewhere Expert plays the phase-1 search move for move (test).
+Derived inputs help most late in the game (0.401 vs 0.459).
+**5. Ablation in play** (USA 2p vs b48, 1,000 games each, seed 25, c6/f24): with derived inputs **53.1% (50.0–56.2)**, raw only 54.5% (51.4–57.6): no difference in strength we can see; the raw-only net cost about twice the think time on the same runner type (262 vs 128 ms a decision; it screens less sharply, so more full verifications). The derived net stays.
+**6. Spending the saved time on verification** (USA 2p vs b48; think time = mean ms a decision relative to b48, laptop Node, 112 positions, interleaved so machine load hits all alike):
+
+| Knobs | Net | Games (seed) | Win vs b48 (95%) | Think time vs b48 |
+|---|---|---|---|---|
+| c6/f24 | first (laptop) | 600 (23) | 50.2% (46.2–54.2) | |
+| c6/f24 | Actions | 1,000 (25) | 53.1% (50.0–56.2) | 0.61x |
+| c6/f40 | first | 800 (24) | 56.4% (52.9–59.8) | |
+| c8/f32/p2 (verify 2 challengers) | first | 800 (24) | 54.8% (51.3–58.2) | |
+| **c6/f32** | Actions | 1,000 (27) | **57.0% (53.9–60.0)** | **0.72x** |
+| c6/f40 | Actions | 1,000 (27) | 57.2% (54.1–60.2) | 0.85x |
+
+f40 adds nothing over f32, so **c6/f32 is the candidate** (more strength than b48 for less mean think time; its slowest moves are longer, p95 ~1.0–1.1x b48 in Node).
+**7. Germany: not fixed.** The Germany net (log-loss 0.576) screens less sharply and Germany has more candidates, so verification runs on most moves: c6/f24 cost 1.06x b48, c4/f16 0.66x b48 but only **41.3% (37.5–45.3) vs b48** (600 games, seed 26) and in WebKit its p95 was 2.7x b16's (over 1.5 s). Germany keeps v1 b16; its net stays in `data/nets/` for later. Getting Germany to b48 strength under 1.5 s needs a faster Germany playout (passenger scoring in Hard's planner), not the evaluator. A net screens only its own map and player count; elsewhere Expert plays the phase-1 search move for move (test).
 
 ## Compute (reasoned; replaced by phase 0's measured numbers)
 One Expert seat ≈ 65 decisions a game; at ~0.3 s a decision ≈ 20 s a game. 4,000 games ≈ 22 CPU-hours ≈ 4 job-hours on 4-core runners (~25 min wall on 10 jobs). Phase 1 total (gates 1–4, ~25,000 games, real tables with 2 Experts) ≈ ~250 CPU-hours ≈ 60 job-hours, about one wave of 10 jobs. Laptop only builds and spot-checks (≤ 2 heavy processes).
