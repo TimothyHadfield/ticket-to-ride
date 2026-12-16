@@ -430,21 +430,22 @@
   // 'net' = the map's value net from this seat's side (js/expert-net-<map>.js; o.net names another weights file in
   // data/nets/, Node only, for experiments); 'mix' = the mean of the two. null = no net for this map.
   const netW = {};
-  function weights(name, mapId) {
-    const k = (name || '') + '@' + mapId;
+  // a net is trained for one map and one player count: js/expert-net-<map>.js (2 players) or -<map>-<n>p.js
+  // (page: TTRExpertNets[<map>] or [<map>-<n>p])
+  function weights(name, mapId, players) {
+    const key = mapId + (players === 2 ? '' : '-' + players + 'p'), k = (name || '') + '@' + key;
     if (k in netW) return netW[k];
     let W = null;
-    if (isNode) { try { W = require(name ? '../data/nets/' + name + '-w.js' : './expert-net-' + mapId + '.js'); } catch (e) { W = null; } }
-    else W = (root.TTRExpertNets || {})[mapId] || null;
-    if (W && W.meta.map !== mapId) W = null;
+    if (isNode) { try { W = require(name ? '../data/nets/' + name + '-w.js' : './expert-net-' + key + '.js'); } catch (e) { W = null; } }
+    else W = (root.TTRExpertNets || {})[key] || null;
+    if (W && (W.meta.map !== mapId || W.meta.players !== players)) W = null;
     return (netW[k] = W);
   }
-  // a net is trained for one map and one player count
-  const netFor = (o, v) => { const W = weights(o.net, v.mapId); return W && W.meta.players === v.players.length ? W : null; };
+  const netFor = (o, v) => weights(o.net, v.mapId, v.players.length);
   function leafValue(s, seat, o) {
     const E = EVAL();
     if (o.leaf === 'hand') return E.handValue(s, seat, o.temp);
-    const v = E.netValue(weights(o.net, s.mapId), s, seat);
+    const v = E.netValue(weights(o.net, s.mapId, s.players.length), s, seat);
     return o.leaf === 'mix' ? 0.5 * (v + E.handValue(s, seat, o.temp)) : v;
   }
   // higher value first, then Hard's move (index 0), then list order

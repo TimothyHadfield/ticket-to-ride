@@ -207,6 +207,17 @@ f40 adds nothing over f32, so **c6/f32 is the candidate** (more strength than b4
 
 Arena ms a decision on Actions (234 for v2.0 vs Hard, 183 for b48's gate) ran on different runner CPUs, so it doesn't compare; the fair measures are the interleaved ones (Node mean 0.72x b48, WebKit table above).
 
+## Phase 3 research checkpoint (2026-12-16, before building)
+| Source | What it says | What we take |
+|---|---|---|
+| Anthony, Tian, Barber 2017, "Thinking Fast and Slow with Deep Learning and Tree Search" ([arXiv:1705.08439](https://arxiv.org/abs/1705.08439)) | Expert Iteration: a net learns from the search's own games and choices, then guides the next, stronger search; repeated | League data played by v2 itself (the "expert"), the net retrained on it, gated against v2 |
+| Silver et al. 2018, AlphaZero (Science 362) | Value target = final outcome of self-play games | Winner stays the main target |
+| "Lessons from AlphaZero, part 4: improving the training target" (Oracle AI blog, 2018) | Averaging the game result z with the search's value q trained faster/better in Connect Four | Target 0.7 z + 0.3 q, compared with z alone on the same data |
+| Vinyals et al. 2019, AlphaStar (Nature 575) | A league of past selves and exploiters keeps self-play from forgetting how to beat older or odd strategies | Opponents: v2 70%, b48/b16 12%, frozen Hard 8%, exploiters 10% |
+| Catan phase 3 (ours, `Catan/docs/ai-strength.md` §4e) | League + 0.7z/0.3q retrain: small gain alone (26.5% vs 25% fair in 4p); q and z variants equal | Expect a small gain here too: our net only screens candidates, full playouts still decide |
+
+Data cost (measured 12-16, laptop under load): a v2 v v2 league game ~55 s on the laptop (~17 s on a runner, reasoned from phase 0's 3.3x).
+
 ## Compute (reasoned; replaced by phase 0's measured numbers)
 One Expert seat ≈ 65 decisions a game; at ~0.3 s a decision ≈ 20 s a game. 4,000 games ≈ 22 CPU-hours ≈ 4 job-hours on 4-core runners (~25 min wall on 10 jobs). Phase 1 total (gates 1–4, ~25,000 games, real tables with 2 Experts) ≈ ~250 CPU-hours ≈ 60 job-hours, about one wave of 10 jobs. Laptop only builds and spot-checks (≤ 2 heavy processes).
 
