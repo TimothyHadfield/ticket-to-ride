@@ -23,8 +23,11 @@
   const HOARDER = Object.freeze({ base: 'hoard', hoard: 22 }); // how a rival that looks like a hoarder is played out
   // maps where the default budget would break the speed limit (p95 <= 1.5 s, WebKit 393 px): their own gated budget.
   // Used only when the knobs don't name a budget (the page); arena tables always name theirs.
+  // Phase 3: such a map also gets its own screen-then-verify knobs (used only when its net is loaded; without it the
+  // plain search with that budget, exactly as before).
   const MAP_BUDGET = Object.freeze({ germany: 16 });
-  const budgetFor = (o, mapId) => (o.budgetSet || !MAP_BUDGET[mapId] ? o : Object.assign({}, o, { budget: MAP_BUDGET[mapId] }));
+  const MAP_KNOBS = Object.freeze({ germany: Object.freeze({ budget: 16, screen: 2, verify: 12, gap: -0.04, sdepth: 8 }) });
+  const budgetFor = (o, mapId) => (o.budgetSet || !MAP_KNOBS[mapId] ? o : Object.assign({}, o, MAP_KNOBS[mapId]));
 
   function mulberry(a) { a = a >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -60,7 +63,7 @@
     return o;
   }
   const tagOf = o => 'expert@' + VERSION + '/b' + o.budget + '/s' + o.slip + '/' + o.style + (o.lead !== DEFAULT.lead ? '/l' + o.lead : '') + (o.beta !== DEFAULT.beta ? '/k' + o.beta : '') + (o.z !== DEFAULT.z ? '/z' + o.z : '') + (o.sigma !== DEFAULT.sigma ? '/g' + o.sigma : '') + (o.base === 'hard' ? '/hard' : o.hoard !== DEFAULT.hoard ? '/h' + o.hoard : '') + (o.model !== DEFAULT.model ? '/m' + o.model : '') + (o.depth ? '/d' + o.depth : '') + (o.temp !== DEFAULT.temp ? '/q' + o.temp : '') + (o.leaf !== DEFAULT.leaf ? '/v' + o.leaf : '') + (o.net ? '/w' + o.net : '') +
-    (o.screen !== DEFAULT.screen || o.verify !== DEFAULT.verify || o.gap !== DEFAULT.gap || o.top !== DEFAULT.top ? '/c' + o.screen + '/f' + o.verify + '/e' + o.gap + '/p' + o.top : '');
+    (o.screen !== DEFAULT.screen || o.verify !== DEFAULT.verify || o.gap !== DEFAULT.gap || o.top !== DEFAULT.top ? '/c' + o.screen + '/f' + o.verify + '/e' + o.gap + '/p' + o.top : '') + (o.sdepth ? '/sd' + o.sdepth : '');
 
   const INPLACE = Object.freeze({ inPlace: true }); // playouts change their own throwaway copy of a world
   function seatToMove(s) { return s.phase === 'setup' ? s.players.findIndex(p => p.pending) : s.turn; }
@@ -375,7 +378,7 @@
   // The evaluator only chooses what to verify; every deviation is still decided by full games.
   function screenThenVerify(o, v, seat, h, C, world, pol, stats, t0, rand) {
     const deadline = o.maxMs ? t0 + o.maxMs : Infinity;
-    const so = Object.assign({}, o, { depth: o.depth || 20 }), fo = Object.assign({}, o, { depth: 0 });
+    const so = Object.assign({}, o, { depth: o.sdepth || o.depth || 20 }), fo = Object.assign({}, o, { depth: 0 });
     const one = (x, wi, opts, into) => {
       let s;
       try { s = T.apply(world(wi), x.a); } catch (e) { x.dead = true; return false; }
