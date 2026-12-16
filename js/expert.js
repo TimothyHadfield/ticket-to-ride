@@ -15,9 +15,11 @@
   const AI = isNode ? require('./ai.js') : root.TTRAI;
   const X = AI._x;
   const { COLORS, LOCO } = T;
-  const VERSION = 'v1.0';
+  // v2.0 (phase 2): where a value net exists for the map and player count (USA 2p), screen then verify (c6/f32);
+  // everywhere else exactly v1's search (b48; Germany b16)
+  const VERSION = 'v2.0';
   const STYLES = ['neutral', 'blocker', 'long'];
-  const DEFAULT = Object.freeze({ budget: 48, slip: 0, style: 'neutral', maxMs: 0, lead: 0.02, z: 2, sigma: 12, beta: 6, base: 'hoard', hoard: 22, model: 1, depth: 0, temp: 12, leaf: 'hand', net: '', screen: 0, verify: 24, gap: 0, top: 1 });
+  const DEFAULT = Object.freeze({ budget: 48, slip: 0, style: 'neutral', maxMs: 0, lead: 0.02, z: 2, sigma: 12, beta: 6, base: 'hoard', hoard: 22, model: 1, depth: 0, temp: 12, leaf: 'net', net: '', screen: 6, verify: 32, gap: 0, top: 1 });
   const HOARDER = Object.freeze({ base: 'hoard', hoard: 22 }); // how a rival that looks like a hoarder is played out
   // maps where the default budget would break the speed limit (p95 <= 1.5 s, WebKit 393 px): their own gated budget.
   // Used only when the knobs don't name a budget (the page); arena tables always name theirs.
@@ -57,8 +59,8 @@
     }
     return o;
   }
-  const tagOf = o => 'expert@' + VERSION + '/b' + o.budget + '/s' + o.slip + '/' + o.style + (o.lead !== DEFAULT.lead ? '/l' + o.lead : '') + (o.beta !== DEFAULT.beta ? '/k' + o.beta : '') + (o.z !== DEFAULT.z ? '/z' + o.z : '') + (o.sigma !== DEFAULT.sigma ? '/g' + o.sigma : '') + (o.base === 'hard' ? '/hard' : o.hoard !== DEFAULT.hoard ? '/h' + o.hoard : '') + (o.model !== DEFAULT.model ? '/m' + o.model : '') + (o.depth ? '/d' + o.depth : '') + (o.depth && o.temp !== DEFAULT.temp ? '/q' + o.temp : '') + (o.depth && o.leaf !== DEFAULT.leaf ? '/v' + o.leaf : '') + (o.depth && o.net ? '/w' + o.net : '') +
-    (o.screen ? '/c' + o.screen + '/f' + o.verify + '/e' + o.gap + '/p' + o.top + (o.depth ? '' : '/d20') + (o.leaf !== DEFAULT.leaf && !o.depth ? '/v' + o.leaf : '') : '');
+  const tagOf = o => 'expert@' + VERSION + '/b' + o.budget + '/s' + o.slip + '/' + o.style + (o.lead !== DEFAULT.lead ? '/l' + o.lead : '') + (o.beta !== DEFAULT.beta ? '/k' + o.beta : '') + (o.z !== DEFAULT.z ? '/z' + o.z : '') + (o.sigma !== DEFAULT.sigma ? '/g' + o.sigma : '') + (o.base === 'hard' ? '/hard' : o.hoard !== DEFAULT.hoard ? '/h' + o.hoard : '') + (o.model !== DEFAULT.model ? '/m' + o.model : '') + (o.depth ? '/d' + o.depth : '') + (o.temp !== DEFAULT.temp ? '/q' + o.temp : '') + (o.leaf !== DEFAULT.leaf ? '/v' + o.leaf : '') + (o.net ? '/w' + o.net : '') +
+    (o.screen !== DEFAULT.screen || o.verify !== DEFAULT.verify || o.gap !== DEFAULT.gap || o.top !== DEFAULT.top ? '/c' + o.screen + '/f' + o.verify + '/e' + o.gap + '/p' + o.top : '');
 
   const INPLACE = Object.freeze({ inPlace: true }); // playouts change their own throwaway copy of a world
   function seatToMove(s) { return s.phase === 'setup' ? s.players.findIndex(p => p.pending) : s.turn; }

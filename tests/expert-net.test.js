@@ -27,9 +27,10 @@ function inputsOf(buf, L) {
   return { g: Float32Array.from(b.subarray(L.g, L.g + L.NG)), f, own, tix };
 }
 
-for (const id of ['usa', 'germany']) {
+// the USA net ships (js/); Germany's is kept for experiments (data/nets/: screening there broke the speed limit)
+for (const [id, file] of [['usa', '../js/expert-net-usa.js'], ['germany', '../data/nets/germany-w.js']]) {
   test(id + ': JS net = PyTorch on 20 held-out records (float16 weights)', () => {
-    const NW = require('../js/expert-net-' + id + '.js');
+    const NW = require(file);
     const chk = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'nets', 'expert-net-' + id + '-check.json'), 'utf8'));
     assert.strictEqual(NW.meta.map, id);
     let worst = 0;
@@ -83,8 +84,26 @@ test('without a net for the map and player count, screening knobs play exactly t
   assert.ok(compared >= 6);
 });
 
+test('the default Expert (v2) screens then verifies on USA 2p, legally, and plays v1 elsewhere', () => {
+  assert.strictEqual(EX.DEFAULT.screen, 6); assert.strictEqual(EX.DEFAULT.verify, 32); assert.strictEqual(EX.DEFAULT.leaf, 'net');
+  assert.match(EX.tag('usa'), /^expert@v2\.0\/b48\/s0\/neutral$/);
+  const E = EX.withKnobs('');
+  const map = loadMap('usa');
+  let s = T.newGame(map, { seed: 8, seats: [0, 1].map(i => ({ name: 'P' + i, kind: 'cpu', level: 'hard' })) });
+  let screened = 0, verified = 0;
+  for (let k = 0; s.phase !== 'over' && k < 400; k++) {
+    const p = seatToMove(s), v = T.view(s, p);
+    const a = p === 1 ? E.choose(v, p, 'expert', rng(k + 3)) : AI.choose(v, p, 'hard');
+    const st = p === 1 && E.stats();
+    if (st && st.screen) { screened++; if (st.hardValue != null) verified++; }
+    s = T.apply(s, a); s.log.length = 0;
+  }
+  assert.strictEqual(s.phase, 'over');
+  assert.ok(screened >= 5 && verified >= 1, 'screened ' + screened + ', verified ' + verified);
+});
+
 test('a truncated search (net at the leaves) answers with legal moves', () => {
-  const E = EX.withKnobs(EX.DEFAULT.depth ? '' : 'b16/d10/vnet');
+  const E = EX.withKnobs('b16/d10/vnet/c0');
   const map = loadMap('usa');
   let s = T.newGame(map, { seed: 5, seats: [0, 1].map(i => ({ name: 'P' + i, kind: 'cpu', level: 'hard' })) });
   let searched = 0;
