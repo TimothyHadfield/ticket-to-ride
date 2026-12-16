@@ -75,7 +75,7 @@ jobs:
           mkdir -p out
           for k in $(seq 0 $((P - 1))); do
             F=$((A + k * S)); T=$((F + S)); [ $T -gt $B ] && T=$B; [ $F -ge $T ] && continue
-            node tools/net-data.js --from $F --to $T --seed "$SEED" --map "$MAP" --players "$PLAYERS" --mix "$MIX" --per "$PER" --budget "$BUDGET" --league "$LEAGUE" --latest "$LATEST" --out out/d-${{ matrix.part.i }}-$k.bin > out/log-$k.txt &
+            node tools/net-data.js --from $F --to $T --seed "$SEED" --map "$MAP" --players "$PLAYERS" --mix "$MIX" --per "$PER" --budget "$BUDGET" --league "$LEAGUE" --latest "$LATEST" --maxSec 18000 --out out/d-${{ matrix.part.i }}-$k.bin > out/log-$k.txt &
           done
           wait
           tail -n 1 out/log-*.txt | cut -c1-400

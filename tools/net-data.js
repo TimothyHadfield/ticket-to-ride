@@ -70,7 +70,7 @@ function parse(argv) {
     if (a === '--from') o.from = +nx(); else if (a === '--to') o.to = +nx(); else if (a === '--seed') o.seed = +nx();
     else if (a === '--map') o.map = nx(); else if (a === '--players') o.players = +nx(); else if (a === '--per') o.per = +nx();
     else if (a === '--mix') o.mix = nx().split(',').map(Number); else if (a === '--out') o.out = nx(); else if (a === '--budget') o.budget = nx();
-    else if (a === '--league') o.league = nx(); else if (a === '--latest') o.latest = nx();
+    else if (a === '--league') o.league = nx(); else if (a === '--latest') o.latest = nx(); else if (a === '--maxSec') o.maxSec = +nx();
   }
   return o;
 }
@@ -105,7 +105,10 @@ function main() {
   const tot = o.mix.reduce((a, b) => a + b, 0);
   const out = fs.openSync(o.out, 'w');
   let recs = 0, qrecs = 0; const t0 = Date.now(); const kinds = [0, 0, 0, 0]; const picks = {};
+  let to = o.to;
   for (let g = o.from; g < o.to; g++) {
+    // a time limit (Actions jobs stop at 6 h and lose everything): stop between games, keep what was played
+    if (o.maxSec && (Date.now() - t0) / 1000 > o.maxSec) { to = g; console.log('time limit: stopped at game ' + g); break; }
     const rnd = mulberry(o.seed * 1000003 + g);
     const n = o.players;
     let pol, kind;
@@ -156,7 +159,7 @@ function main() {
     if ((g - o.from) % 200 === 199 || (league && (g - o.from) % 20 === 19)) console.log(`game ${g + 1}/${o.to} records ${recs} ${((Date.now() - t0) / 1000).toFixed(0)}s`);
   }
   fs.closeSync(out);
-  const meta = Object.assign({ kind: 'ttr-netdata', version: 2, map: o.map, deck: map.ticketDecks[0].id, players: o.players, seed: o.seed, from: o.from, to: o.to, mix: league ? null : o.mix, league, latest: league ? o.latest : null, picks, per: o.per, budget: o.budget, records: recs, qRecords: qrecs, kinds, routes: map.routes.length, tickets: T.deckFor(map, { deckId: map.ticketDecks[0].id }).tickets.length, seconds: (Date.now() - t0) / 1000 }, layout(o.players));
+  const meta = Object.assign({ kind: 'ttr-netdata', version: 2, map: o.map, deck: map.ticketDecks[0].id, players: o.players, seed: o.seed, from: o.from, to, mix: league ? null : o.mix, league, latest: league ? o.latest : null, picks, per: o.per, budget: o.budget, records: recs, qRecords: qrecs, kinds, routes: map.routes.length, tickets: T.deckFor(map, { deckId: map.ticketDecks[0].id }).tickets.length, seconds: (Date.now() - t0) / 1000 }, layout(o.players));
   fs.writeFileSync(o.out.replace(/\.bin$/, '') + '.json', JSON.stringify(meta, null, 1));
   console.log(JSON.stringify({ records: recs, kinds, seconds: meta.seconds }));
 }
