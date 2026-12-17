@@ -1,0 +1,123 @@
+{
+ "kind": "ttr-arena-merged",
+ "version": 1,
+ "commit": "d56a300",
+ "date": "2026-12-17T03:22:25.988Z",
+ "map": "germany",
+ "deck": null,
+ "table": [
+  "js/expert.js:expert:b16/c3/f12/e-0.02",
+  "tests/baseline-ai.js:hard"
+ ],
+ "tags": [
+  "expert@v2.1/b16/s0/neutral/c3/f12/e-0.02/p1",
+  "hard@2026-12-frozen"
+ ],
+ "players": 2,
+ "options": {},
+ "seed": 4502,
+ "games": 1000,
+ "gameRanges": [
+  [
+   0,
+   1000
+  ]
+ ],
+ "deals": [
+  450213506,
+  450214005
+ ],
+ "jobs": 1,
+ "procsPerJob": [
+  4
+ ],
+ "cpuSeconds": 11088,
+ "slowestJobSeconds": 2772.1,
+ "gamesPerSecPerProc": 0.09,
+ "hosts": [
+  "AMD EPYC 9V45 96-Core Processor"
+ ],
+ "raw": {
+  "games": 1000,
+  "wins": 667,
+  "ties": 0,
+  "pts": 230220,
+  "other": 208389,
+  "ms": 10994393.297799004,
+  "dec": 61933,
+  "slow": 1564.062093,
+  "bySeat": [
+   [
+    318,
+    500
+   ],
+   [
+    349,
+    500
+   ]
+  ],
+  "entryWins": [
+   667,
+   333
+  ],
+  "entryPts": [
+   230220,
+   208389
+  ],
+  "seatWins": [
+   469,
+   531
+  ],
+  "hist": [
+   24907,
+   1588,
+   2622,
+   6401,
+   7408,
+   10583,
+   8237,
+   182,
+   4,
+   1,
+   0,
+   0,
+   0
+  ]
+ },
+ "report": {
+  "map": "germany",
+  "table": "js/expert.js:expert:b16/c3/f12/e-0.02 vs 1 x tests/baseline-ai.js:hard",
+  "players": 2,
+  "games": 1000,
+  "wins": 667,
+  "winRate": "66.7%",
+  "interval95": "63.7% to 69.6%",
+  "fairShare": "50.0%",
+  "sharedWins": 0,
+  "avgPoints": 230.2,
+  "avgPointsOthers": 208.4,
+  "bySeat": "63.6% 69.8%",
+  "msPerDecision": 177.52,
+  "p95Decision": "<= 750 ms",
+  "slowestDecisionMs": 1564.1,
+  "entries": [
+   {
+    "entry": 0,
+    "spec": "js/expert.js:expert:b16/c3/f12/e-0.02",
+    "wins": 667,
+    "winRate": "66.7%",
+    "interval95": "63.7% to 69.6%",
+    "avgPoints": 230.2
+   },
+   {
+    "entry": 1,
+    "spec": "tests/baseline-ai.js:hard",
+    "wins": 333,
+    "winRate": "33.3%",
+    "interval95": "30.4% to 36.3%",
+    "avgPoints": 208.4
+   }
+  ],
+  "winsBySeat": "46.9% 53.1%"
+ }
+}
