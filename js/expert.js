@@ -88,7 +88,9 @@
   // 'hoard': Hard, but for its first `hoard` turns it collects cards instead of claiming (unless a rival is nearly out
   // of trains), then claims the longest ready routes of its plan first. Measured 12-15 (USA 2p, 600 games, tuning
   // seed 5): 20-25 turns beat frozen Hard 62-65%; 12 turns 52%, 30 turns 44%. 'hard': plain Hard.
-  function baseMove(v, seat, o, h) {
+  // c0 (v2.3 speed): Hard's context from the AI.choose that gave h, reused unless Hard set a points target on it
+  // (drawCard reads c.target; hardCtx starts without one)
+  function baseMove(v, seat, o, h, c0) {
     h = h || hardMove(v, seat);
     if (o.base !== 'hoard' || !h || !firstAction(v, seat)) return h;
     const n = v.players.length, myTurns = Math.floor(Math.max(0, (v.turnNo || 1) - 1) / n);
@@ -96,7 +98,7 @@
     const me = v.players[seat];
     const hoarding = v.lastRound == null && myTurns < o.hoard && minTrains > 12 && T.handSize(me.hand) < 45 && (v.trainDeck > 0 || v.discard.length > 0 || v.faceUp.some(Boolean));
     if (hoarding && (h.type === 'draw' || h.type === 'drawTickets')) return h;
-    const c = hardCtx(v, seat);
+    const c = c0 && c0.target === undefined ? c0 : hardCtx(v, seat);
     if (hoarding) return X.drawCard(c, 'hard', HALF, false) || h;
     let best = -1;
     for (const r of c.plan.routes) if (X.claimable(c, r) && (best < 0 || c.m.len[r] > c.m.len[best])) best = r;
@@ -289,8 +291,9 @@
         return { leaf: true, value: leafValue(s, seat, o), win: 0, margin: 0, steps };
       if (++steps > 4000) break;
       const p = seatToMove(s), v = lite(s);
-      let a = AI.choose(v, p, 'hard', null);
-      if (pol && pol[p]) a = baseMove(v, p, pol[p], a);
+      const out = pol && pol[p] ? {} : null;
+      let a = AI.choose(v, p, 'hard', null, out);
+      if (pol && pol[p]) a = baseMove(v, p, pol[p], a, out.c);
       s = T.apply(s, a, INPLACE);
       s.log.length = 0;
     }

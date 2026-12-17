@@ -37,6 +37,7 @@
       map, ix, N, R, ra, rb, len, col, locos, tunnel, twin, sibs, idOf, idxOf, pts,
       adjR: adjR.map(a => Int32Array.from(a)), adjV: adjV.map(a => Int32Array.from(a)),
       dist: new Float64Array(N), prev: new Int32Array(N), done: new Uint8Array(N), path: [],
+      hk: new Float64Array(2 * R + N + 2), hi: new Int32Array(2 * R + N + 2), // dijkstra's heap (distance, city)
       decks: {},
     };
     compiled.set(map, m);
@@ -58,15 +59,45 @@
   }
 
   // Dijkstra over route costs (Infinity = can't use). Returns the distance (or -1) and leaves the route path in m.path.
+  // dijkstra's binary heap: entries (hk[j] distance, hi[j] city), hN of them; smaller distance first, then lower city
+  let hN = 0;
+  function hPush(hk, hi, d, i) {
+    let j = hN++; hk[j] = d; hi[j] = i;
+    while (j > 0) {
+      const p = (j - 1) >> 1;
+      if (!(hk[j] < hk[p] || (hk[j] === hk[p] && hi[j] < hi[p]))) break;
+      const tk = hk[p], ti = hi[p]; hk[p] = hk[j]; hi[p] = hi[j]; hk[j] = tk; hi[j] = ti; j = p;
+    }
+  }
+  function hPop(hk, hi) { // removes the top (the caller read hk[0], hi[0] first)
+    hN--; if (hN === 0) return;
+    hk[0] = hk[hN]; hi[0] = hi[hN];
+    let j = 0;
+    for (;;) {
+      const l = 2 * j + 1, r = l + 1; let b = j;
+      if (l < hN && (hk[l] < hk[b] || (hk[l] === hk[b] && hi[l] < hi[b]))) b = l;
+      if (r < hN && (hk[r] < hk[b] || (hk[r] === hk[b] && hi[r] < hi[b]))) b = r;
+      if (b === j) break;
+      const tk = hk[b], ti = hi[b]; hk[b] = hk[j]; hi[b] = hi[j]; hk[j] = tk; hi[j] = ti; j = b;
+    }
+  }
+  // v2.3 speed: a binary heap ordered by (distance, city index) instead of a scan of every city. It settles exactly
+  // the city the scan did (smallest distance, lowest index on ties), so paths are identical (tests/ai-speed.test.js).
   function dijkstra(m, cost, s, t) {
-    const { N, dist, prev, done, adjR, adjV } = m;
+    const { dist, prev, done, adjR, adjV, hk, hi } = m;
     dist.fill(Infinity); done.fill(0);
     dist[s] = 0; prev[s] = -1;
     m.path.length = 0;
     if (s === t) return 0;
+    hN = 0;
+    hPush(hk, hi, 0, s);
     for (;;) {
       let u = -1, best = Infinity;
-      for (let i = 0; i < N; i++) if (!done[i] && dist[i] < best) { best = dist[i]; u = i; }
+      while (hN > 0) {
+        const d = hk[0], i = hi[0]; hPop(hk, hi);
+        if (done[i] || d !== dist[i]) continue; // settled already, or an older, longer entry
+        u = i; best = d; break;
+      }
       if (u < 0) return -1;
       if (u === t) break;
       done[u] = 1;
@@ -75,7 +106,7 @@
         const c = cost[rs[k]];
         if (c === Infinity) continue;
         const v = vs[k], nd = best + c;
-        if (nd < dist[v] - 1e-9) { dist[v] = nd; prev[v] = rs[k]; }
+        if (nd < dist[v] - 1e-9) { dist[v] = nd; prev[v] = rs[k]; if (!done[v]) hPush(hk, hi, nd, v); }
       }
     }
     let cur = t;
@@ -163,13 +194,16 @@
   // Greedy Steiner plan joining the given tickets, re-using routes already chosen.
   // Returns {routes:[route idx to build], trains, failed:[ticket ids], serve: Map(route idx -> ticket id)}.
   function plan(c, tix) {
-    const first = planOrder(c, tix.slice().sort((x, y) => c.dk.tickets[y].pts - c.dk.tickets[x].pts));
+    const sorted = tix.slice().sort((x, y) => c.dk.tickets[y].pts - c.dk.tickets[x].pts);
+    const first = planOrder(c, sorted);
     if (!on(c.level, 'steiner') || tix.length < 2) return first;
     // Hard: also try building outward from each ticket in turn, nearest ticket next; keep the plan that
     // leaves fewest tickets unreachable, then needs fewest trains, then fewest separate routes (claim turns)
     let best = first;
     const better = (p, q) => p.failed.length - q.failed.length || p.trains - q.trains || p.routes.length - q.routes.length;
     for (const start of tix) {
+      // v2.3 speed: starting from the top ticket gives exactly the first order again (stable sort): same plan, not better
+      if (start === sorted[0]) continue;
       const order = [start].concat(tix.filter(t => t !== start).sort((x, y) => c.dk.tickets[y].pts - c.dk.tickets[x].pts));
       const p = planOrder(c, order);
       if (better(p, best) < 0) best = p;
@@ -214,6 +248,30 @@
     const spareLocos = Math.max(0, locoN - ferry);
     short = Math.max(0, short - spareLocos) + locoShort;
     return { need, deficit, short, ferry, total, grayCol, locoShort };
+  }
+
+  // v2.3 speed: cardNeed(c, routes, handC, locoN).short for many hands on the same routes (hardDraw asks 10 times),
+  // without the allocations: the same sums in the same order, so the same numbers (tests/ai-speed.test.js).
+  function shortFor(c, routes) {
+    const m = c.m, base = new Float64Array(NC), gray = []; let ferry = 0;
+    for (const r of routes) {
+      ferry += m.locos[r];
+      if (m.col[r] < 0) gray.push(r); else base[m.col[r]] += m.len[r] - m.locos[r];
+    }
+    gray.sort((a, b) => m.len[b] - m.len[a]);
+    const gl = Float64Array.from(gray, r => m.len[r] - m.locos[r]);
+    const need = new Float64Array(NC), spare = new Float64Array(NC);
+    return (handC, locoN) => {
+      for (let k = 0; k < NC; k++) { need[k] = base[k]; spare[k] = handC[k] - base[k]; }
+      for (let g = 0; g < gl.length; g++) {
+        let k = 0; for (let j = 1; j < NC; j++) if (spare[j] > spare[k]) k = j;
+        need[k] += gl[g]; spare[k] -= gl[g];
+      }
+      let short = 0;
+      for (let k = 0; k < NC; k++) short += Math.max(0, need[k] - handC[k]);
+      const locoShort = Math.max(0, ferry - locoN), spareLocos = Math.max(0, locoN - ferry);
+      return Math.max(0, short - spareLocos) + locoShort;
+    };
   }
 
   // Chance of finishing a plan in time: turns needed (draw 2 cards a turn, 1 turn per claim) vs turns left.
@@ -281,7 +339,8 @@
   const MED = Object.freeze({ sigma: 3, trainCost: 1.5, globe: 1.5, margin: 5 });
 
   // ---------------------------------------------------------------- main decision
-  function choose(v, seat, level, rand) {
+  // out (optional, js/expert.js only): receives out.c = Hard's context with its plan, so the Expert need not rebuild it
+  function choose(v, seat, level, rand, out) {
     rand = rand || Math.random;
     // 'expert' is searched by js/expert.js (Worker); any caller that reaches here with it gets Hard, never Medium
     level = level === 'easy' || level === 'hard' ? level : level === 'expert' ? 'hard' : 'medium';
@@ -300,6 +359,7 @@
     const p = plan(c, c.openT);
     const need = cardNeed(c, p.routes);
     c.plan = p; c.need = need;
+    if (out) out.c = c;
     const endgame = v.lastRound != null;
 
     if (legal.length === 1 && legal[0] === 'draw') return drawCard(c, level, rand, true);
@@ -374,8 +434,22 @@
   // on a view it would never offer 'drawTickets'. Give it array-like sizes instead.
   function legalIn(v, seat) {
     if (typeof v.ticketDeck !== 'number' && typeof v.trainDeck !== 'number') return T.legal(v, seat);
-    const sz = x => (typeof x === 'number' ? { length: x } : x);
-    return T.legal(Object.assign({}, v, { trainDeck: sz(v.trainDeck), ticketDeck: sz(v.ticketDeck), longDeck: sz(v.longDeck) }), seat);
+    // v2.3 speed: T.legal's own rules (js/engine.js) read with deck sizes, instead of copying the whole state to give
+    // T.legal array-like decks. tests/ai-speed.test.js checks it against the old copy-then-T.legal on every decision.
+    const sz = x => (typeof x === 'number' ? x : x.length);
+    if (v.phase === 'over') return [];
+    if (v.phase === 'setup') return v.players[seat].pending ? [v.players[seat].pending.mix ? 'ticketMix' : 'keepTickets'] : [];
+    if (v.turn !== seat) return [];
+    const p = v.players[seat];
+    if (v.pendingTunnel) return ['tunnelPay'];
+    if (p.pending) return ['keepTickets'];
+    if (v.drew === 1) return ['draw'];
+    const out = [];
+    if (v.faceUp.some(Boolean) || sz(v.trainDeck) || v.discard.length) out.push('draw');
+    if (sz(v.ticketDeck) || (T.rules(v).draw.mix && sz(v.longDeck))) out.push('drawTickets');
+    out.push('claim');
+    if (p.stations > 0) out.push('station');
+    return out;
   }
 
   function claimable(c, r) { return c.open[r] && T.canClaim(c.v, c.seat, c.m.idOf[r]) === null; }
@@ -608,12 +682,12 @@
     const v = c.v, map = c.map, m = c.m;
     const routes = c.target != null ? [c.target] : c.plan.routes;
     if (!routes.length) return null;
-    const hc = Int32Array.from(c.handC);
-    const base = cardNeed(c, routes, hc, c.locoN).short;
+    const hc = Int32Array.from(c.handC), shortOf = shortFor(c, routes);
+    const base = shortOf(hc, c.locoN);
     if (base <= 0) return null;
     const red = new Float64Array(NC + 1);
-    for (let k = 0; k < NC; k++) { hc[k]++; red[k] = base - cardNeed(c, routes, hc, c.locoN).short; hc[k]--; }
-    red[NC] = base - cardNeed(c, routes, hc, c.locoN + 1).short;
+    for (let k = 0; k < NC; k++) { hc[k]++; red[k] = base - shortOf(hc, c.locoN); hc[k]--; }
+    red[NC] = base - shortOf(hc, c.locoN + 1);
     // unseen cards: the whole deck minus my hand, the face-up row and the discard pile
     const unseen = new Float64Array(NC + 1);
     for (let k = 0; k < NC; k++) unseen[k] = (map.deck.colors[COLORS[k]] || 0) - c.handC[k];
