@@ -114,14 +114,14 @@ test('budget per map: the page default is 48, Germany keeps its own 16; a named 
       if (s.phase !== 'main') continue;
       page(null).choose(T.view(s, s.turn), s.turn, 'expert', rng(k));
       const st = EX.stats();
-      if (st.screen) { screened++; assert.ok(st.playouts <= (id === 'germany' ? 2 * st.candidates + 24 : 6 * st.candidates + 64), id + ' playouts ' + st.playouts); }
+      if (st.screen) { screened++; assert.ok(st.playouts <= (id === 'germany' ? 3 * st.candidates + 24 : 6 * st.candidates + 64), id + ' playouts ' + st.playouts); }
       most = Math.max(most, st.playouts);
     }
     return { most, screened };
   };
   const de = playouts('germany');
   assert.ok(de.most > 0 && de.screened > 0, 'Germany ' + JSON.stringify(de));
-  assert.match(page(null).tag('germany'), /\/c2\/f12\/e-0\.04\/p1\/sd8$/);
+  assert.match(page(null).tag('germany'), /\/b16\/.*\/c3\/f12\/e-0\.02\/p1$/);
   assert.ok(playouts('usa').most > 16);
 });
 

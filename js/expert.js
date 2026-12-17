@@ -18,7 +18,8 @@
   // v2.0 (phase 2): where a value net exists for the map and player count (USA 2p), screen then verify (c6/f32);
   // everywhere else exactly v1's search (b48; Germany b16)
   // v2.1 (phase 3): Germany 2p screens with its own net and cheaper knobs (MAP_KNOBS); USA 3p has its own net (c6/f32)
-  const VERSION = 'v2.1';
+  // v2.2 (phase 3): Germany screens 3 candidates (c3/f12/e-0.02, full-depth screen), gated vs v2.1's c2
+  const VERSION = 'v2.2';
   const STYLES = ['neutral', 'blocker', 'long'];
   const DEFAULT = Object.freeze({ budget: 48, slip: 0, style: 'neutral', maxMs: 0, lead: 0.02, z: 2, sigma: 12, beta: 6, base: 'hoard', hoard: 22, model: 1, depth: 0, temp: 12, leaf: 'net', net: '', screen: 6, verify: 32, gap: 0, top: 1 });
   const HOARDER = Object.freeze({ base: 'hoard', hoard: 22 }); // how a rival that looks like a hoarder is played out
@@ -27,7 +28,7 @@
   // Phase 3: such a map also gets its own screen-then-verify knobs (used only when its net is loaded; without it the
   // plain search with that budget, exactly as before).
   const MAP_BUDGET = Object.freeze({ germany: 16 });
-  const MAP_KNOBS = Object.freeze({ germany: Object.freeze({ budget: 16, screen: 2, verify: 12, gap: -0.04, sdepth: 8 }) });
+  const MAP_KNOBS = Object.freeze({ germany: Object.freeze({ budget: 16, screen: 3, verify: 12, gap: -0.02 }) });
   const budgetFor = (o, mapId) => (o.budgetSet || !MAP_KNOBS[mapId] ? o : Object.assign({}, o, MAP_KNOBS[mapId]));
 
   function mulberry(a) { a = a >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
