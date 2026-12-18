@@ -19,7 +19,8 @@
   // everywhere else exactly v1's search (b48; Germany b16)
   // v2.1 (phase 3): Germany 2p screens with its own net and cheaper knobs (MAP_KNOBS); USA 3p has its own net (c6/f32)
   // v2.2 (phase 3): Germany screens 3 candidates (c3/f12/e-0.02, full-depth screen), gated vs v2.1's c2
-  const VERSION = 'v2.2';
+  // v2.3 (phase 3): USA 4p has its own net (c6/f32), affordable since Hard's playout code got ~1.7x faster (same moves)
+  const VERSION = 'v2.3';
   const STYLES = ['neutral', 'blocker', 'long'];
   const DEFAULT = Object.freeze({ budget: 48, slip: 0, style: 'neutral', maxMs: 0, lead: 0.02, z: 2, sigma: 12, beta: 6, base: 'hoard', hoard: 22, model: 1, depth: 0, temp: 12, leaf: 'net', net: '', screen: 6, verify: 32, gap: 0, top: 1 });
   const HOARDER = Object.freeze({ base: 'hoard', hoard: 22 }); // how a rival that looks like a hoarder is played out
