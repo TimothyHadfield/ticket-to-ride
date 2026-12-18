@@ -19,7 +19,8 @@
   // everywhere else exactly v1's search (b48; Germany b16)
   // v2.1 (phase 3): Germany 2p screens with its own net and cheaper knobs (MAP_KNOBS); USA 3p has its own net (c6/f32)
   // v2.2 (phase 3): Germany screens 3 candidates (c3/f12/e-0.02, full-depth screen), gated vs v2.1's c2
-  const VERSION = 'v2.2';
+  // v2.3 (phase 3): USA 4p has its own net (c6/f32), affordable since Hard's playout code got ~1.7x faster (same moves)
+  const VERSION = 'v2.3';
   const STYLES = ['neutral', 'blocker', 'long'];
   const DEFAULT = Object.freeze({ budget: 48, slip: 0, style: 'neutral', maxMs: 0, lead: 0.02, z: 2, sigma: 12, beta: 6, base: 'hoard', hoard: 22, model: 1, depth: 0, temp: 12, leaf: 'net', net: '', screen: 6, verify: 32, gap: 0, top: 1 });
   const HOARDER = Object.freeze({ base: 'hoard', hoard: 22 }); // how a rival that looks like a hoarder is played out
@@ -88,7 +89,9 @@
   // 'hoard': Hard, but for its first `hoard` turns it collects cards instead of claiming (unless a rival is nearly out
   // of trains), then claims the longest ready routes of its plan first. Measured 12-15 (USA 2p, 600 games, tuning
   // seed 5): 20-25 turns beat frozen Hard 62-65%; 12 turns 52%, 30 turns 44%. 'hard': plain Hard.
-  function baseMove(v, seat, o, h) {
+  // c0 (v2.3 speed): Hard's context from the AI.choose that gave h, reused unless Hard set a points target on it
+  // (drawCard reads c.target; hardCtx starts without one)
+  function baseMove(v, seat, o, h, c0) {
     h = h || hardMove(v, seat);
     if (o.base !== 'hoard' || !h || !firstAction(v, seat)) return h;
     const n = v.players.length, myTurns = Math.floor(Math.max(0, (v.turnNo || 1) - 1) / n);
@@ -96,7 +99,7 @@
     const me = v.players[seat];
     const hoarding = v.lastRound == null && myTurns < o.hoard && minTrains > 12 && T.handSize(me.hand) < 45 && (v.trainDeck > 0 || v.discard.length > 0 || v.faceUp.some(Boolean));
     if (hoarding && (h.type === 'draw' || h.type === 'drawTickets')) return h;
-    const c = hardCtx(v, seat);
+    const c = c0 && c0.target === undefined ? c0 : hardCtx(v, seat);
     if (hoarding) return X.drawCard(c, 'hard', HALF, false) || h;
     let best = -1;
     for (const r of c.plan.routes) if (X.claimable(c, r) && (best < 0 || c.m.len[r] > c.m.len[best])) best = r;
@@ -289,8 +292,9 @@
         return { leaf: true, value: leafValue(s, seat, o), win: 0, margin: 0, steps };
       if (++steps > 4000) break;
       const p = seatToMove(s), v = lite(s);
-      let a = AI.choose(v, p, 'hard', null);
-      if (pol && pol[p]) a = baseMove(v, p, pol[p], a);
+      const out = pol && pol[p] ? {} : null;
+      let a = AI.choose(v, p, 'hard', null, out);
+      if (pol && pol[p]) a = baseMove(v, p, pol[p], a, out.c);
       s = T.apply(s, a, INPLACE);
       s.log.length = 0;
     }

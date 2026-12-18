@@ -5,7 +5,7 @@
   const T = window.TTR, G = window.TTRGraph, AI = window.TTRAI, O = window.TTROdds, B = window.Board;
   const FX = window.FX, SFX = window.TTRSfx; // sounds + animations (js/fx.js is the shared library, js/sfx.js maps game events to it)
   const TABLE = window.TABLE, TT = window.TTRTable; // the real-table kit (js/table.js, shared) + this game's board frame and cards
-  const VERSION = '1.26';
+  const VERSION = '1.27';
   window.TTR_VERSION = VERSION; // build tags in the game log (js/profile-ttr.js)
   const MAP_IDS = ['usa', 'europe', 'nordic', 'india', 'switzerland', 'germany'];
   const MAP_NAMES = { usa: 'USA', europe: 'Europe', nordic: 'Nordic Countries', india: 'India', switzerland: 'Switzerland', germany: 'Germany' };
@@ -18,7 +18,7 @@
   // Expert thinks in a Web Worker (js/expert-worker.js) so the page never freezes; Hard plays the move if it can't
   const XC = window.TTRExpertClient && window.TTRExpert ? window.TTRExpertClient.make({
     T, AI, Expert: window.TTRExpert, timeoutMs: 8000, capMs: 4000,
-    worker: () => new Worker('js/expert-worker.js?graph=15&engine=23&ai=23&expert=5&nets=usa,usa-3p,germany'),
+    worker: () => new Worker('js/expert-worker.js?graph=15&engine=24&ai=24&expert=6&nets=usa,usa-3p,usa-4p,germany'),
   }) : null;
   const PNAME = B.PLAYER_NAME;
   const $ = (sel, root) => (root || document).querySelector(sel);

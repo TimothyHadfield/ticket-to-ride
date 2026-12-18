@@ -1,0 +1,8 @@
+[
+ "{\"type\":\"keepTickets\",\"seat\":0,\"keep\":[22,3],\"why\":\"easiest to finish\"}",
+ "{\"type\":\"draw\",\"seat\":0,\"from\":\"deck\",\"why\":\"no face-up card helps: draw blind\"}",
+ "{\"type\":\"draw\",\"seat\":0,\"from\":\"deck\",\"why\":\"no face-up card helps: draw blind\"}",
+ "{\"type\":\"draw\",\"seat\":0,\"from\":\"deck\",\"why\":\"no face-up card helps: draw blind\"}",
+ "{\"type\":\"draw\",\"seat\":0,\"from\":\"deck\",\"why\":\"no face-up card helps: draw blind\"}",
+ "{\"type\":\"draw\",\"seat\":0,\"from\":\"deck\",\"why\":\"no face-up card helps: draw blind\"}"
+]

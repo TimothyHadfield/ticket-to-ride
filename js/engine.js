@@ -201,7 +201,8 @@
     if (wild && h.loco >= L) out.push({ color: null, n: 0, locos: L });
     // no coloured cards played -> colour null; drop duplicates
     const seen = new Set();
-    return out.map(o => (o.n === 0 ? Object.assign(o, { color: null }) : o)).filter(o => { const key = JSON.stringify(o); if (seen.has(key)) return false; seen.add(key); return true; });
+    // (key: the same fields JSON.stringify(o) compared, cheaper to build; `any` is rare)
+    return out.map(o => (o.n === 0 ? Object.assign(o, { color: null }) : o)).filter(o => { const key = o.color + '|' + o.n + '|' + o.locos + '|' + (o.any ? JSON.stringify(o.any) : ''); if (seen.has(key)) return false; seen.add(key); return true; });
   }
 
   function canClaim(s, seat, routeId, pay) {
