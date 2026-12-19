@@ -1,0 +1,128 @@
+{
+ "kind": "ttr-arena-merged",
+ "version": 1,
+ "commit": "cc6ffc6",
+ "date": "2026-12-18T13:27:30.362Z",
+ "map": "usa",
+ "deck": null,
+ "table": [
+  "js/expert.js:expert:c10/f64",
+  "js/expert.js:expert"
+ ],
+ "tags": [
+  "expert@v2.3/b48/s0/neutral/c10/f64/e0/p1",
+  "expert@v2.3/b48/s0/neutral"
+ ],
+ "players": 2,
+ "options": {},
+ "seed": 71,
+ "games": 1200,
+ "gameRanges": [
+  [
+   0,
+   600
+  ],
+  [
+   600,
+   1200
+  ]
+ ],
+ "deals": [
+  7100213,
+  7100812
+ ],
+ "jobs": 2,
+ "procsPerJob": [
+  4
+ ],
+ "cpuSeconds": 25253,
+ "slowestJobSeconds": 4176.2,
+ "gamesPerSecPerProc": 0.048,
+ "hosts": [
+  "AMD EPYC 7763 64-Core Processor",
+  "AMD EPYC 9V45 96-Core Processor"
+ ],
+ "raw": {
+  "games": 1200,
+  "wins": 675.5,
+  "ties": 1,
+  "pts": 140690,
+  "other": 136561,
+  "ms": 16156017.179303002,
+  "dec": 66719,
+  "slow": 2342.647142,
+  "bySeat": [
+   [
+    332,
+    600
+   ],
+   [
+    343.5,
+    600
+   ]
+  ],
+  "entryWins": [
+   675.5,
+   524.5
+  ],
+  "entryPts": [
+   140690,
+   136561
+  ],
+  "seatWins": [
+   588.5,
+   611.5
+  ],
+  "hist": [
+   25914,
+   1435,
+   2642,
+   5146,
+   8179,
+   10759,
+   5308,
+   4888,
+   2393,
+   52,
+   3,
+   0,
+   0
+  ]
+ },
+ "report": {
+  "map": "usa",
+  "table": "js/expert.js:expert:c10/f64 vs 1 x js/expert.js:expert",
+  "players": 2,
+  "games": 1200,
+  "wins": 675.5,
+  "winRate": "56.3%",
+  "interval95": "53.5% to 59.1%",
+  "fairShare": "50.0%",
+  "sharedWins": 1,
+  "avgPoints": 117.2,
+  "avgPointsOthers": 113.8,
+  "bySeat": "55.3% 57.3%",
+  "msPerDecision": 242.15,
+  "p95Decision": "<= 1000 ms",
+  "slowestDecisionMs": 2342.6,
+  "entries": [
+   {
+    "entry": 0,
+    "spec": "js/expert.js:expert:c10/f64",
+    "wins": 675.5,
+    "winRate": "56.3%",
+    "interval95": "53.5% to 59.1%",
+    "avgPoints": 117.2
+   },
+   {
+    "entry": 1,
+    "spec": "js/expert.js:expert",
+    "wins": 524.5,
+    "winRate": "43.7%",
+    "interval95": "40.9% to 46.5%",
+    "avgPoints": 113.8
+   }
+  ],
+  "winsBySeat": "49.0% 51.0%"
+ }
+}
