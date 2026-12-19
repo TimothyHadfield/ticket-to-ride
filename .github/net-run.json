@@ -1,0 +1,1 @@
+{"games": 180000, "jobs": 3, "seed": 9201, "map": "usa", "players": 3, "mix": "45,45,10", "per": 2, "epochs": 15, "budget": "16", "dataRun": "49739280471", "variants": [{"name": "r1", "derived": 1, "args": "--wd 1e-3 --drop 0.2"}, {"name": "d1", "derived": 1}]}
