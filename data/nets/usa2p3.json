@@ -1,0 +1,167 @@
+{
+ "derived": true,
+ "nf": 32,
+ "params": 21473,
+ "records": 2720000,
+ "train": 2176000,
+ "val": 272000,
+ "test": 272000,
+ "games": 240000,
+ "epochs": 15,
+ "trainSeconds": 258.2,
+ "threads": 4,
+ "handTemp": 40,
+ "history": [
+  {
+   "epoch": 1,
+   "train": 0.5613,
+   "val": 0.5367,
+   "sec": 16.6
+  },
+  {
+   "epoch": 2,
+   "train": 0.5366,
+   "val": 0.5315,
+   "sec": 33.2
+  },
+  {
+   "epoch": 3,
+   "train": 0.5315,
+   "val": 0.5293,
+   "sec": 51.3
+  },
+  {
+   "epoch": 4,
+   "train": 0.5285,
+   "val": 0.5271,
+   "sec": 69.3
+  },
+  {
+   "epoch": 5,
+   "train": 0.5264,
+   "val": 0.5261,
+   "sec": 87.3
+  },
+  {
+   "epoch": 6,
+   "train": 0.5247,
+   "val": 0.5258,
+   "sec": 105.4
+  },
+  {
+   "epoch": 7,
+   "train": 0.5231,
+   "val": 0.5266,
+   "sec": 123.4
+  },
+  {
+   "epoch": 8,
+   "train": 0.5218,
+   "val": 0.5251,
+   "sec": 141.4
+  },
+  {
+   "epoch": 9,
+   "train": 0.5204,
+   "val": 0.5245,
+   "sec": 159.5
+  },
+  {
+   "epoch": 10,
+   "train": 0.5193,
+   "val": 0.5241,
+   "sec": 175.8
+  },
+  {
+   "epoch": 11,
+   "train": 0.5182,
+   "val": 0.5237,
+   "sec": 192.7
+  },
+  {
+   "epoch": 12,
+   "train": 0.5173,
+   "val": 0.5236,
+   "sec": 209.2
+  },
+  {
+   "epoch": 13,
+   "train": 0.5165,
+   "val": 0.5235,
+   "sec": 225.6
+  },
+  {
+   "epoch": 14,
+   "train": 0.5157,
+   "val": 0.5235,
+   "sec": 241.9
+  },
+  {
+   "epoch": 15,
+   "train": 0.5155,
+   "val": 0.5235,
+   "sec": 258.2
+  }
+ ],
+ "h1": 64,
+ "drop": 0.1,
+ "lr": 0.002,
+ "wd": 0.0001,
+ "map": "usa",
+ "players": 2,
+ "seeds": [
+  7001,
+  9101
+ ],
+ "all": {
+  "positions": 272000,
+  "net": 0.5274,
+  "hand": 0.6617,
+  "uniform": 0.6931
+ },
+ "early": {
+  "positions": 105748,
+  "net": 0.5894,
+  "hand": 0.691,
+  "uniform": 0.6931
+ },
+ "mid": {
+  "positions": 107786,
+  "net": 0.5436,
+  "hand": 0.7045,
+  "uniform": 0.6931
+ },
+ "late": {
+  "positions": 58466,
+  "net": 0.3856,
+  "hand": 0.5297,
+  "uniform": 0.6931
+ },
+ "expertGames": {
+  "positions": 26884,
+  "net": 0.4402,
+  "hand": 0.7141,
+  "uniform": 0.6931
+ },
+ "baseGames": {
+  "positions": 122344,
+  "net": 0.5207,
+  "hand": 0.6764,
+  "uniform": 0.6931
+ },
+ "hardGames": {
+  "positions": 122772,
+  "net": 0.5532,
+  "hand": 0.6356,
+  "uniform": 0.6931
+ },
+ "leagueGames": {
+  "positions": 0,
+  "net": NaN,
+  "hand": NaN,
+  "uniform": NaN
+ },
+ "qmix": 0.0,
+ "lw": 1,
+ "init": ""
+}
