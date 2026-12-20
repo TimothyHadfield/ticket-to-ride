@@ -1,0 +1,150 @@
+{
+ "kind": "ttr-arena-merged",
+ "version": 1,
+ "commit": "5bbfb73",
+ "date": "2026-12-20T00:14:06.624Z",
+ "map": "usa",
+ "deck": null,
+ "table": [
+  "js/expert.js:expert:wusa3p2",
+  "js/expert.js:expert",
+  "js/expert.js:expert"
+ ],
+ "tags": [
+  "expert@v2.3/b48/s0/neutral/wusa3p2",
+  "expert@v2.3/b48/s0/neutral",
+  "expert@v2.3/b48/s0/neutral"
+ ],
+ "players": 3,
+ "options": {},
+ "seed": 78,
+ "games": 1200,
+ "gameRanges": [
+  [
+   0,
+   402
+  ],
+  [
+   402,
+   804
+  ],
+  [
+   804,
+   1200
+  ]
+ ],
+ "deals": [
+  7800234,
+  7800633
+ ],
+ "jobs": 3,
+ "procsPerJob": [
+  4
+ ],
+ "cpuSeconds": 41081,
+ "slowestJobSeconds": 4006.1,
+ "gamesPerSecPerProc": 0.029,
+ "hosts": [
+  "INTEL(R) XEON(R) PLATINUM 8573C",
+  "AMD EPYC 7763 64-Core Processor",
+  "AMD EPYC 9V74 80-Core Processor"
+ ],
+ "raw": {
+  "games": 1200,
+  "wins": 427,
+  "ties": 0,
+  "pts": 129088,
+  "other": 128771.5,
+  "ms": 13231428.338214003,
+  "dec": 66075,
+  "slow": 1428.336852,
+  "bySeat": [
+   [
+    136,
+    400
+   ],
+   [
+    155,
+    400
+   ],
+   [
+    136,
+    400
+   ]
+  ],
+  "entryWins": [
+   427,
+   387,
+   386
+  ],
+  "entryPts": [
+   129088,
+   128575,
+   128968
+  ],
+  "seatWins": [
+   381,
+   455,
+   364
+  ],
+  "hist": [
+   24701,
+   1978,
+   3700,
+   4153,
+   7732,
+   13928,
+   9340,
+   522,
+   21,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "report": {
+  "map": "usa",
+  "table": "js/expert.js:expert:wusa3p2 vs 2 x js/expert.js:expert",
+  "players": 3,
+  "games": 1200,
+  "wins": 427,
+  "winRate": "35.6%",
+  "interval95": "32.9% to 38.3%",
+  "fairShare": "33.3%",
+  "sharedWins": 0,
+  "avgPoints": 107.6,
+  "avgPointsOthers": 107.3,
+  "bySeat": "34.0% 38.8% 34.0%",
+  "msPerDecision": 200.25,
+  "p95Decision": "<= 750 ms",
+  "slowestDecisionMs": 1428.3,
+  "entries": [
+   {
+    "entry": 0,
+    "spec": "js/expert.js:expert:wusa3p2",
+    "wins": 427,
+    "winRate": "35.6%",
+    "interval95": "32.9% to 38.3%",
+    "avgPoints": 107.6
+   },
+   {
+    "entry": 1,
+    "spec": "js/expert.js:expert",
+    "wins": 387,
+    "winRate": "32.3%",
+    "interval95": "29.7% to 34.9%",
+    "avgPoints": 107.1
+   },
+   {
+    "entry": 2,
+    "spec": "js/expert.js:expert",
+    "wins": 386,
+    "winRate": "32.2%",
+    "interval95": "29.6% to 34.9%",
+    "avgPoints": 107.5
+   }
+  ],
+  "winsBySeat": "31.8% 37.9% 30.3%"
+ }
+}

@@ -1,0 +1,128 @@
+{
+ "kind": "ttr-arena-merged",
+ "version": 1,
+ "commit": "5bbfb73",
+ "date": "2026-12-20T00:14:06.596Z",
+ "map": "usa",
+ "deck": null,
+ "table": [
+  "js/expert.js:expert:wusa2p3",
+  "js/expert.js:expert"
+ ],
+ "tags": [
+  "expert@v2.3/b48/s0/neutral/wusa2p3",
+  "expert@v2.3/b48/s0/neutral"
+ ],
+ "players": 2,
+ "options": {},
+ "seed": 77,
+ "games": 1200,
+ "gameRanges": [
+  [
+   0,
+   600
+  ],
+  [
+   600,
+   1200
+  ]
+ ],
+ "deals": [
+  7700231,
+  7700830
+ ],
+ "jobs": 2,
+ "procsPerJob": [
+  4
+ ],
+ "cpuSeconds": 19372,
+ "slowestJobSeconds": 2680.3,
+ "gamesPerSecPerProc": 0.062,
+ "hosts": [
+  "AMD EPYC 9V74 80-Core Processor",
+  "INTEL(R) XEON(R) PLATINUM 8573C"
+ ],
+ "raw": {
+  "games": 1200,
+  "wins": 623,
+  "ties": 0,
+  "pts": 140542,
+  "other": 138884,
+  "ms": 10260750.852904,
+  "dec": 67246,
+  "slow": 1078.916659,
+  "bySeat": [
+   [
+    290,
+    600
+   ],
+   [
+    333,
+    600
+   ]
+  ],
+  "entryWins": [
+   623,
+   577
+  ],
+  "entryPts": [
+   140542,
+   138884
+  ],
+  "seatWins": [
+   557,
+   643
+  ],
+  "hist": [
+   26548,
+   1942,
+   3118,
+   4608,
+   9790,
+   19175,
+   2028,
+   36,
+   1,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "report": {
+  "map": "usa",
+  "table": "js/expert.js:expert:wusa2p3 vs 1 x js/expert.js:expert",
+  "players": 2,
+  "games": 1200,
+  "wins": 623,
+  "winRate": "51.9%",
+  "interval95": "49.1% to 54.7%",
+  "fairShare": "50.0%",
+  "sharedWins": 0,
+  "avgPoints": 117.1,
+  "avgPointsOthers": 115.7,
+  "bySeat": "48.3% 55.5%",
+  "msPerDecision": 152.59,
+  "p95Decision": "<= 500 ms",
+  "slowestDecisionMs": 1078.9,
+  "entries": [
+   {
+    "entry": 0,
+    "spec": "js/expert.js:expert:wusa2p3",
+    "wins": 623,
+    "winRate": "51.9%",
+    "interval95": "49.1% to 54.7%",
+    "avgPoints": 117.1
+   },
+   {
+    "entry": 1,
+    "spec": "js/expert.js:expert",
+    "wins": 577,
+    "winRate": "48.1%",
+    "interval95": "45.3% to 50.9%",
+    "avgPoints": 115.7
+   }
+  ],
+  "winsBySeat": "46.4% 53.6%"
+ }
+}
