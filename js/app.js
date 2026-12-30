@@ -188,7 +188,7 @@
     detour: ['If it\'s taken', 'How many more trains the cheapest way between the two cities costs if this route (and its twin) is gone.'],
     strength: ['How strong?', 'Each level played thousands of games against the others with seats rotated. The numbers show how often the stronger side won.'],
     privacy: ['Ticket privacy', '"Just mine" shows only your tickets. "Pass the phone" lets every player keep tickets in the app behind a cover screen, so final scores count everyone.'],
-    online: ['Online', 'One phone creates the room and gets a 5-letter code. Friends open this page, tap Join and type the code. Seats left empty play as computers, run on the host\'s phone. Your cards and tickets are sent only to you. If you reload, the game picks up where it was.'],
+    online: ['Online', 'One phone creates the room and gets a 2-digit code. Friends open this page, tap Join and type the code. Seats left empty play as computers, run on the host\'s phone. Your cards and tickets are sent only to you. If you reload, the game picks up where it was.'],
     stations: ['Stations', 'Europe only. Each player has 3. A station lets you use one rival route into that city for your tickets. Each unused station is worth 4 points at the end.'],
   };
 
@@ -1304,7 +1304,7 @@
     },
     async netRoom() {
       if (Play.net) return Play.net.room;
-      const mod = await import(new URL('js/online.js?v=a3d0418b', location.href).href);
+      const mod = await import(new URL('js/online.js?v=f6b7aa0c', location.href).href);
       const room = mod.createOnline({ game: window.TTROnlineGame.game, gameId: 'ticket-to-ride', botDelayMs: delay() });
       Play.net = { room, snap: null };
       room.on('change', snap => Play.onSnap(snap));
@@ -1432,13 +1432,13 @@
       };
     },
     joinSheet(code0) {
-      const sh = openSheet(`<h2>Join a room</h2><div class="sec">Code</div><input type="text" id="n-code" class="text code-in" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCDE" value="${esc(code0 || '')}">
+      const sh = openSheet(`<h2>Join a room</h2><div class="sec">Code</div><input type="text" id="n-code" class="text code-in" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="42" value="${esc(code0 || '')}">
         <div class="sec">Name</div>${Play.nameField('n-name')}
         <div class="acts"><button class="btn" data-x>Cancel</button><button class="btn primary" data-ok>Join</button></div>`);
       sh.querySelector('[data-x]').onclick = () => closeSheet();
       sh.querySelector('[data-ok]').onclick = async () => {
         const code = (sh.querySelector('#n-code').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-        if (code.length !== 5) return refuse('The code has 5 characters');
+        if (!/^([0-9]{2}|[A-Z0-9]{5})$/.test(code)) return refuse('Type the room code'); // 10-99, or an old long code
         const name = Play.takeName(sh, 'n-name');
         closeSheet(true);
         const room = await Play.netRoom();
