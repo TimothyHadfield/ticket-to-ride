@@ -985,7 +985,7 @@
         try { T.apply(T.clone(s), Object.assign({}, a)); } catch (e) { if (e.rule) return refuse(e.message.charAt(0).toUpperCase() + e.message.slice(1)); }
         Play.hint = null; Play.hintRoute = null;
         if (a.type !== 'keepTickets') Play.stationMode = false;
-        Play.net.room.act(a); // a refusal arrives as an 'error' event (toast); sounds come with the snapshot
+        Play.net.room.act(StandIn.act(a, Play.net.snap, () => Play.pf().log())); // a refusal arrives as an 'error' event (toast); sounds come with the snapshot
         return;
       }
       try {
@@ -1315,7 +1315,7 @@
     async netRoom() {
       if (Play.net) return Play.net.room;
       const mod = await import(new URL('js/online.js?v=f6b7aa0c', location.href).href);
-      const room = mod.createOnline({ game: window.TTROnlineGame.game, gameId: 'ticket-to-ride', botDelayMs: delay() });
+      const room = mod.createOnline({ game: StandIn.wrap(window.TTROnlineGame.game), gameId: 'ticket-to-ride', botDelayMs: delay() });
       Play.net = { room, snap: null };
       room.on('change', snap => Play.onSnap(snap));
       room.on('error', msg => refuse(msg));
@@ -1324,6 +1324,7 @@
     },
     async onSnap(snap) {
       const net = Play.net; if (!net) return;
+      StandIn.say(StandIn.left(net.snap, snap), { toast, el: () => $('.toast'), sheet: () => sheetEl });
       net.snap = snap; sayUnsaved(snap);
       if (snap.status === 'closed' || snap.status === 'left' || snap.status === 'none') { if (snap.status === 'closed' && Play.pf()) Play.pf().cancel('online'); // the host ended it: not your loss
         return Play.netEnd(snap.status === 'closed' ? 'The room was closed' : null); }
