@@ -93,7 +93,9 @@
     if (st.doubles) o.doubles = true;
     return o;
   }
-  function openRules(open) { if (window.COACH && window.TTRTutorial) { closeSheet(true); COACH.rules(Object.assign(window.TTRTutorial.rules(), { open })); } }
+  function openRules(open) { if (window.COACH && window.TTRTutorial) { closeSheet(true); COACH.rules(Object.assign(window.TTRTutorial.rules(), { open, onClose: backCloses(() => COACH.closeRules()) })); } }
+  // the phone's Back closes what is open instead of leaving (profile kit); returns what to call once it is closed
+  const backCloses = close => (window.Profile && Profile.backStep ? Profile.backStep(close) : () => {});
   function showTab(id, push) {
     if (!TABS.some(t => t[0] === id)) id = 'play';
     S.tab = id; save();
@@ -107,7 +109,7 @@
     sizeBoards();
   }
 
-  let sheetEl = null, scrimEl = null, sheetOnClose = null;
+  let sheetEl = null, scrimEl = null, sheetOnClose = null, sheetBack = null;
   function openSheet(html, onClose) {
     closeSheet(true);
     scrimEl = document.createElement('div'); scrimEl.className = 'scrim';
@@ -120,12 +122,15 @@
     void sheetEl.offsetHeight;
     scrimEl.classList.add('show'); sheetEl.classList.add('show');
     if (window.COACH) setTimeout(() => COACH.update(), 0); // the guided game steps aside under a sheet at once
+    // Back = Close (Keep playing on the leave box); a sheet that must be answered (data-modal, set right after this) has none
+    const s = sheetEl; setTimeout(() => { if (sheetEl === s && !s.dataset.modal) sheetBack = backCloses(() => closeSheet()); }, 0);
     return sheetEl;
   }
   function closeSheet(instant) {
     if (!sheetEl) return;
-    const s = sheetEl, c = scrimEl, cb = sheetOnClose;
-    sheetEl = scrimEl = sheetOnClose = null;
+    const s = sheetEl, c = scrimEl, cb = sheetOnClose, back = sheetBack;
+    sheetEl = scrimEl = sheetOnClose = sheetBack = null;
+    if (back) back();
     if (instant) { s.remove(); c.remove(); }
     else { s.classList.remove('show'); c.classList.remove('show'); setTimeout(() => { s.remove(); c.remove(); }, 260); }
     if (cb) cb();
