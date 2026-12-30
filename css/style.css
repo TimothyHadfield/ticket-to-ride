@@ -357,6 +357,7 @@ div.tdeck { background: var(--bg-soft); border-style: dashed; border-color: var(
 .sheet h2 { margin: 0 0 4px; font-size: 18px; }
 .sheet .acts { display: flex; gap: 8px; margin-top: 14px; }
 .sheet .acts .btn { flex: 1; }
+.sheet .acts:has([data-online-find]) .btn { flex: 1 1 auto; padding-left: 8px; padding-right: 8px; white-space: nowrap; } /* Online: four buttons, one line each */
 @media (min-width: 900px) {
   /* laptop: the sheet sits over the side panel, so the map (and the route being claimed) stays in view */
   /* ...low in the panel, so the cards you pay with stay in view above it */
@@ -390,8 +391,10 @@ table.scores tr.win td { color: var(--accent-warm); font-weight: 700; }
   position: fixed; left: 50%; bottom: calc(var(--tab-h) + 14px); transform: translate(-50%, 20px); opacity: 0; z-index: 60;
   background: #262c3d; border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px; font-size: 14px;
   display: flex; gap: 12px; align-items: center; transition: transform .2s, opacity .2s; max-width: calc(100vw - 32px);
+  pointer-events: none; /* taps go through it, also once it has faded out */
 }
 .toast.show { transform: translate(-50%, 0); opacity: 1; }
+.toast.show button { pointer-events: auto; }
 .toast button { background: none; border: 0; color: var(--accent-warm); font-weight: 700; padding: 0; }
 @media (min-width: 900px) { .toast { bottom: 24px; } }
 

@@ -146,6 +146,16 @@
   }
   // a move the rules refuse: the message plus a soft error sound
   function refuse(text) { toast(text); FX.play('error'); }
+  // Online: this device's save of the game failed (online.js snap.problem). It stays said until a save
+  // gets through; online.js tries again every 5 s. Being offline or a lost room are not failed saves.
+  let unsaved = '';
+  function sayUnsaved(snap) {
+    const p = (snap && snap.isHost && snap.problem) || '', msg = /^(No internet connection\.|Lost the connection to the room)/.test(p) ? '' : p;
+    const t = $('.toast'), up = !!unsaved && !!t && t.classList.contains('show') && t.textContent === unsaved;
+    if (msg && !(up && msg === unsaved)) { if (unsaved) toast(msg); else refuse(msg); clearTimeout(toastTimer); }
+    if (!msg && up) t.classList.remove('show');
+    unsaved = msg;
+  }
   // sounds and animations for one board: where the chips, cards and route cars are on screen
   const fxColors = B.PLAYER.map(c => c === '#2b2f3a' ? '#e8eaf0' : c); // the black player's colour can't be read on the dark page
   function fxCtx(view, me) {
@@ -1314,7 +1324,7 @@
     },
     async onSnap(snap) {
       const net = Play.net; if (!net) return;
-      net.snap = snap;
+      net.snap = snap; sayUnsaved(snap);
       if (snap.status === 'closed' || snap.status === 'left' || snap.status === 'none') { if (snap.status === 'closed' && Play.pf()) Play.pf().cancel('online'); // the host ended it: not your loss
         return Play.netEnd(snap.status === 'closed' ? 'The room was closed' : null); }
       const mapId = snap.options && snap.options.mapId;
@@ -1332,7 +1342,7 @@
         Play.record();
         if (prev) for (const id in v.owner) if (prev.state.owner[id] == null && v.owner[id] !== snap.mySeat) Play.flashRoute(id);
         net.fxPrev = prev ? prev.state : null;
-      } else if (S.play && S.play.online) S.play = null;
+      } else if (S.play && S.play.online) { S.play = null; closeSheet(true); } // a Start that couldn't be saved: the lobby again
       if (S.tab === 'play') Play.render();
       // every player hears every move, from the difference between snapshots
       if (S.play && S.play.online) {
@@ -1344,7 +1354,7 @@
     asState(v) { return window.TTROnlineGame.asState(v); },
     netEnd(msg) {
       if (!Play.net) return;
-      Play.net = null; Play.netFlag(false); Play.gen++;
+      Play.net = null; Play.netFlag(false); Play.gen++; sayUnsaved(null);
       if (S.play && S.play.online) S.play = null;
       closeSheet(true);
       if (msg) toast(msg);
@@ -1385,7 +1395,7 @@
         ${snap.isHost ? '<p class="note">Open seats play as computers.</p>' : ''}`;
       Play.board.render({});
       panel.querySelector('#n-leave').onclick = () => Play.netLeave();
-      const st = panel.querySelector('#n-start'); if (st) st.onclick = () => Play.net.room.start();
+      const st = panel.querySelector('#n-start'); if (st) st.onclick = async () => { const r = await Play.net.room.start(); if (r && /^The game didn't start: /.test(r.message)) refuse(r.message.replace(/^.*?: /, '')); }; // other refusals come as 'error'
       panel.querySelectorAll('[data-seat-k]').forEach(b => b.onclick = () => Play.net.room.setSeat(+b.dataset.seatK, b.dataset.k));
     },
     nameField(id) {
@@ -1439,13 +1449,26 @@
       sh.querySelector('[data-ok]').onclick = async () => {
         const code = (sh.querySelector('#n-code').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
         if (!/^([0-9]{2}|[A-Z0-9]{5})$/.test(code)) return refuse('Type the room code'); // 10-99, or an old long code
-        const name = Play.takeName(sh, 'n-name');
-        closeSheet(true);
-        const room = await Play.netRoom();
-        Play.render();
-        const r = await room.joinRoom(code, name);
-        if (!r.ok) { Play.netEnd(); Play.joinSheet(code); } // keep the code so a typo is easy to fix
+        Play.joinCode(code, Play.takeName(sh, 'n-name'));
       };
+    },
+    async joinCode(code, name) {
+      closeSheet(true);
+      const room = await Play.netRoom();
+      Play.render();
+      const r = await room.joinRoom(code, name);
+      if (!r.ok) { Play.netEnd(); Play.joinSheet(code); } // keep the code so a typo is easy to fix
+    },
+    // "Find players" (shared online.js) in the Online sheet: lists waiting rooms, a tap joins one (the Join sheet asks
+    // for a name first if there is none yet). "Make a room and wait" opens Create room. Only the module loads here;
+    // the list has its own listener object, so looking doesn't count as being in a room (Play.net).
+    finder: null,
+    findPlayers() {
+      import(new URL('js/online.js?v=f6b7aa0c', location.href).href).then(m => m.findPlayers({
+        online: () => Play.finder || (Play.finder = m.createOnline({ game: window.TTROnlineGame.game, gameId: 'ticket-to-ride' })),
+        code: '#n-code', join: '[data-join]', create: '[data-host]', after: '[data-join]',
+        onJoin: code => (S.settings.netName ? Play.joinCode(code, S.settings.netName) : Play.joinSheet(code)),
+      })).catch(() => { /* offline: no Find players button */ });
     },
     scores() {
       const p = S.play, s = p.state, map = Play.map, res = s.result;
@@ -1736,5 +1759,6 @@
     if (ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return false;
     return S.tab === 'settings' || S.tab === 'lab' || !S.play || S.play.state.phase === 'over';
   };
+  Play.findPlayers();
   window.TTRApp = { S, Table, Play, Lab, save, closeSheet }; // for tests / debugging
 })();
