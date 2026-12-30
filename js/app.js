@@ -1314,7 +1314,8 @@
     },
     async onSnap(snap) {
       const net = Play.net; if (!net) return;
-      net.snap = snap;
+      const seats0 = net.snap && net.snap.status === 'playing' && net.snap.seats; net.snap = snap;
+      if (seats0 && snap.status === 'playing') snap.seats.forEach((x, i) => { if (i !== snap.mySeat && x.kind === 'computer' && seats0[i] && seats0[i].kind === 'human') toast('A computer plays for ' + seats0[i].name); });
       if (snap.status === 'closed' || snap.status === 'left' || snap.status === 'none') { if (snap.status === 'closed' && Play.pf()) Play.pf().cancel('online'); // the host ended it: not your loss
         return Play.netEnd(snap.status === 'closed' ? 'The room was closed' : null); }
       const mapId = snap.options && snap.options.mapId;
