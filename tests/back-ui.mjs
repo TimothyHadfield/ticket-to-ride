@@ -8,7 +8,7 @@ const dir = resolve(process.env.SITE_ROOT || join(dirname(fileURLToPath(import.m
 if (shots) mkdirSync(shots, { recursive: true });
 const state = (p) => p.evaluate(() => { if (!window.TTRApp) return { left: location.pathname }; const g = window.TTRApp && TTRApp.S.play; return { id: g ? g.id : null, hand: g ? JSON.stringify(g.state.players[g.me].hand) : '', phase: g && g.state.phase, tab: window.TTRApp && TTRApp.S.tab, box: !!document.querySelector('.sheet.show, .pf-ask'), stats: !!document.querySelector('.pf-panel') }; });
 const mine = (p) => p.waitForFunction(() => { const s = TTRApp.S.play && TTRApp.S.play.state; return s && s.phase === 'main' && s.turn === 0 && !TTRApp.Play.busy; }, null, { timeout: 15000 });
-const ready = async (p) => { await p.waitForFunction(() => window.TTRApp); await p.waitForTimeout(500); const no = p.getByText('No thanks', { exact: true }); if (await no.isVisible().catch(() => false)) await no.click(); };
+const ready = async (p) => { await p.waitForFunction(() => window.TTRApp); await p.waitForTimeout(500); const no = p.getByText('No thanks', { exact: true }); if (await no.isVisible().catch(() => false)) await no.click(); const card = p.locator('[data-st-card="usa"]'); if (await card.isVisible()) { await card.click(); await p.waitForSelector('#p-start'); } };
 await check({
   dir, shots, ready, ms: 400000,
   layers: {

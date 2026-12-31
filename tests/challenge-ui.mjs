@@ -5,7 +5,7 @@ const mine = (p) => p.waitForFunction(() => { const s = TTRApp.S.play && TTRApp.
 await check({
   game: 'ticket-to-ride', url: process.argv[2], out: process.argv[3],
   init: () => { try { if (!localStorage.getItem('ttr:v1')) localStorage.setItem('ttr:v1', JSON.stringify({ settings: { speed: 'fast' } })); } catch (e) {} },
-  ready: async (p) => { await p.waitForFunction(() => window.TTRApp && (document.querySelector('#p-start') || (TTRApp.S.play && document.querySelector('#v-play .supply #p-deck')))); await p.waitForTimeout(700); const no = p.getByText('No thanks', { exact: true }); if (await no.isVisible().catch(() => false)) await no.click(); },
+  ready: async (p) => { await p.waitForFunction(() => window.TTRApp && (document.querySelector('#p-start, [data-st-card="usa"]') || (TTRApp.S.play && document.querySelector('#v-play .supply #p-deck')))); await p.waitForTimeout(700); const no = p.getByText('No thanks', { exact: true }); if (await no.isVisible().catch(() => false)) await no.click(); const go = p.locator('[data-st-go]'), card = p.locator('[data-st-card="usa"]'); if (await go.isVisible()) await go.click(); else if (await card.isVisible()) { await card.click(); await p.waitForSelector('#p-start'); } },
   setup: (p) => p.click('[data-lv="0"][data-l="easy"]'),
   start: async (p) => { await p.click('#p-start'); await p.waitForTimeout(400); await keep(p); await p.waitForTimeout(500); },
   off: (p) => p.evaluate(() => !document.querySelector('#p-hint, #p-undo, [data-best]') && ![...document.querySelectorAll('.tk-ch')].some((e) => /%/.test(e.textContent))),

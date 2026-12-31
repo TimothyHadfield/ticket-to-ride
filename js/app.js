@@ -9,6 +9,8 @@
   window.TTR_VERSION = VERSION; // build tags in the game log (js/profile-ttr.js)
   const MAP_IDS = ['usa', 'europe', 'nordic', 'india', 'switzerland', 'germany'];
   const MAP_NAMES = { usa: 'USA', europe: 'Europe', nordic: 'Nordic Countries', india: 'India', switzerland: 'Switzerland', germany: 'Germany' };
+  // the few words on each map's card (the first screen)
+  const MAP_SUB = { usa: 'The first map', europe: 'Tunnels, ferries, stations', nordic: '2 or 3 players', india: 'Mandala bonus', switzerland: '2 or 3 players', germany: 'Passengers' };
   // Germany's passenger colours, as on the board
   const PAX_COL = { red: '#e2504c', black: '#2b2f3a', green: '#4fbf6a', yellow: '#f2cf45', blue: '#4f8ff0', white: '#f4f1e8' };
   const paxPip = c => `<span class="pip" style="background:${PAX_COL[c]}" title="${c}"></span>`;
@@ -76,13 +78,15 @@
   function buildTabs() {
     const html = TABS.map(([id, label, icon]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="false"><svg aria-hidden="true"><use href="#${icon}"/></svg><span>${label}</span></button>`).join('');
     $('#tabbar').innerHTML = html; $('#toptabs').innerHTML = html;
-    document.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab, true); });
+    // Play leads to the game on the table, else to the maps (the first screen); tapped again there, always to the maps
+    document.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab, true, S.tab === 'play' || !S.play); });
     window.addEventListener('popstate', e => {
       // Back with the rules open only closes the rules
-      if (window.COACH && COACH.rulesOpen()) { COACH.closeRules(); history.pushState({ tab: S.tab }, '', '#' + S.tab); return; }
-      const t = (e.state && e.state.tab) || 'play'; showTab(t, false);
+      if (window.COACH && COACH.rulesOpen()) { COACH.closeRules(); history.pushState({ tab: S.tab, cards: Play.cards }, '', hashOf(S.tab)); return; }
+      const st = e.state || { cards: /^#?(home)?$/.test(location.hash) }; showTab(st.tab || 'play', false, st.cards);
     });
   }
+  const hashOf = id => '#' + (id === 'play' && Play.cards ? 'home' : id);
   // the rules sheet (shared js/coach.js; the text is in js/tutorial.js)
   // the rule switches in Settings → Rules, as engine game options (house rules are off unless switched on)
   function houseRules() {
@@ -96,15 +100,19 @@
   function openRules(open) { if (window.COACH && window.TTRTutorial) { closeSheet(true); COACH.rules(Object.assign(window.TTRTutorial.rules(), { open, onClose: backCloses(() => COACH.closeRules()) })); } }
   // the phone's Back closes what is open instead of leaving (profile kit); returns what to call once it is closed
   const backCloses = close => (window.Profile && Profile.backStep ? Profile.backStep(close) : () => {});
-  function showTab(id, push) {
+  // cards: Play opens on its first screen, the maps (never over an online room)
+  function showTab(id, push, cards) {
     if (!TABS.some(t => t[0] === id)) id = 'play';
+    const was = S.tab === 'play' && Play.cards;
+    Play.cards = id === 'play' && !!cards && !Play.net && !Play.netFlag();
+    if (was && Play.cards) push = false; // there already
     S.tab = id; save();
     document.body.dataset.view = id; // not data-tab: that marks the tab buttons
     document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === id));
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + id));
-    if (push) history.pushState({ tab: id }, '', '#' + id); // Back returns to the previous tab
+    if (push) history.pushState({ tab: id, cards: Play.cards }, '', hashOf(id)); // Back returns to the previous tab
     closeSheet(true);
-    if (window.COACH && id !== 'play') COACH.closeOffer();
+    if (window.COACH && (id !== 'play' || Play.cards)) COACH.closeOffer();
     VIEWS[id].show();
     sizeBoards();
   }
@@ -209,7 +217,7 @@
     for (const id of ['table', 'play', 'lab']) {
       const v = $('#v-' + id), wrap = v.querySelector('.board-wrap'), b = boards[id];
       if (!b) continue;
-      if (!v.classList.contains('active')) continue;
+      if (!v.classList.contains('active') || (id === 'play' && Play.cards)) continue;
       // laptop, or a phone on its side during a game: the board takes its grid cell
       const game = v.classList.contains('game');
       const F0 = parseFloat(getComputedStyle(wrap).getPropertyValue('--frame')) || 0;
@@ -653,8 +661,52 @@
       const xs = pts.map(c => c.x), ys = pts.map(c => c.y);
       return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
     },
+    // ---- the first screen: a picture card per map (js/start.js, the look shared with other games; pictures js/start-art.js)
+    cards: false, // it is showing: the board and the computers wait
+    // the game you left: one that is still going, or one that ended without its scores seen
+    left() { const p = S.play; return p && !p.online && (p.state.phase !== 'over' || !p.shownScores) ? p : null; },
+    turnText(p) {
+      const s = p.state;
+      return s.phase === 'over' ? 'Game over' : s.turn === p.me || s.players[p.me].pending ? 'Your turn' : s.players[s.turn].name + '’s turn';
+    },
+    renderCards() {
+      const p = Play.left();
+      window.START.show($('#start'), {
+        cards: MAP_IDS.map(id => ({ id, name: MAP_NAMES[id], sub: MAP_SUB[id], art: window.TTRStartArt(id), now: p && p.state.mapId === id ? Play.turnText(p) : '' })),
+        cont: p ? [p.daily ? 'Daily game' : p.tutorial ? 'Guided first game' : '', MAP_NAMES[p.state.mapId], Play.turnText(p)].filter(Boolean).join(' · ') : '',
+        links: [['online', 'Online']].concat(window.COACH ? [['learn', 'Guided first game']] : []),
+        pick: id => Play.freshStart(() => { Play.setupMap = id; Play.setupDeck = null; showTab('play', true); history.replaceState(Object.assign({}, history.state, { map: id }), ''); }),
+        go: () => showTab('play', true),
+        rules: Play.mapRules,
+        link: async id => {
+          if (id === 'learn') return Play.freshStart(() => Play.startTutorial());
+          Play.freshStart(async () => { Play.map = await getMap(Play.setupMap || 'usa'); if (Play.cards) Play.onlineSheet(); });
+        },
+      });
+    },
+    // something new from the maps: the game you left can't be kept beside it, so it asks first (as New game does)
+    freshStart(then) {
+      if (S.play && S.play.state.phase === 'over') { Play.recordProfile(); S.play = null; save(); }
+      if (Play.left()) Play.confirmNew(then); else then();
+    },
+    // the "?" on a map: what that map changes (its part of the rules sheet), the whole rules one tap further
+    mapRules(id) {
+      const maps = window.COACH && window.TTRTutorial ? window.TTRTutorial.rules().sections.find(x => x.id === 'maps').html : '';
+      const own = maps.split('<h4>').slice(1).find(h => h.startsWith(MAP_NAMES[id]));
+      if (!own) return openRules();
+      const sh = openSheet(`<h2>${own.replace('</h4>', '</h2>')}<div class="acts"><button class="btn" data-x>Close</button><button class="btn" data-all>Rules</button></div>`);
+      sh.querySelector('[data-x]').onclick = () => closeSheet();
+      sh.querySelector('[data-all]').onclick = () => openRules();
+    },
     async show() {
+      $('#v-play').classList.toggle('st-on', Play.cards); $('#start').hidden = !Play.cards;
+      if (Play.cards) {
+        $('#sub').textContent = ''; Play.renderCards();
+        getMap(S.play ? S.play.state.mapId : 'usa').catch(() => {}); // ready for the tap, and saved for playing offline
+        return;
+      }
       const p = S.play;
+      if (!p && !Play.setupMap && history.state && MAP_IDS.includes(history.state.map)) Play.setupMap = history.state.map; // reloaded in the setup
       const mapId = p ? p.state.mapId : (Play.setupMap || 'usa');
       const map = await getMap(mapId);
       Play.map = map;
@@ -687,6 +739,10 @@
     // leaving a challenge game says what it costs first
     async mayLeave() { const P = Play.pf(), o = P && P.openGame('g'); return !(o && o.c) || P.confirmQuit('g'); },
     render() {
+      if (Play.cards) {
+        if (!Play.net) return Play.renderCards();
+        Play.cards = false; history.replaceState({ tab: 'play' }, '', '#play'); Play.show(); return; // a room opened from the maps
+      }
       Play.logSync();
       const panel = $('#v-play .panel'), map = Play.map;
       const p = S.play;
@@ -908,13 +964,14 @@
         stationCities: s.players[me].stationCities, tickets: [],
       };
     },
-    confirmNew() {
-      const P = Play.pf(), o = P && P.openGame('g');
-      if (o && o.c) return P.confirmQuit('g').then(y => { if (y) { closeSheet(true); Play.abandonGame(); Play.gen++; S.play = null; save(); Play.render(); } });
+    // then: what follows a yes (otherwise the setup)
+    confirmNew(then) {
+      const P = Play.pf(), o = P && P.openGame('g'), yes = () => { closeSheet(true); Play.abandonGame(); Play.gen++; S.play = null; save(); Play.render(); if (then) then(); };
+      if (o && o.c) return P.confirmQuit('g').then(y => { if (y) yes(); });
       const p = S.play, counts = !!(window.Profile && p && !p.online && !p.recorded && !p.tutorial && (p.moved || p.daily));
       const sh = openSheet(`<h2>Leave this game?</h2><p class="note">It can't be resumed${counts ? ' and counts as a loss' : ''}.</p><div class="acts"><button class="btn" data-x>Keep playing</button><button class="btn primary" data-ok>New game</button></div>`);
       sh.querySelector('[data-x]').onclick = () => closeSheet();
-      sh.querySelector('[data-ok]').onclick = () => { closeSheet(true); Play.abandonGame(); Play.gen++; S.play = null; save(); Play.render(); };
+      sh.querySelector('[data-ok]').onclick = yes;
     },
     // no game on the table (setup, online lobby): just the board, the rest of the table is cleared
     idle() {
@@ -935,7 +992,7 @@
       const levels = Play.setupLevels || ['medium', 'medium', 'medium', 'medium'];
       panel.innerHTML = `
         <div class="sec">New game</div>
-        <div class="row wrap">${mapSelect('map', map.id)}${deckSelect(map, 'deck', Play.setupDeck)}</div>
+        <div class="row wrap">${window.START.back('All maps')}${mapSelect('map', map.id)}${deckSelect(map, 'deck', Play.setupDeck)}</div>
         <div class="sec">Computers <button class="q" data-help="strength" aria-label="How strong">?</button></div>
         <div class="row"><span class="seg" role="group">${Array.from({ length: maxOpp }, (_, i) => i + 1).map(n => `<button type="button" data-opp="${n}" aria-pressed="${n === k}">${n}</button>`).join('')}</span></div>
         <div class="tlist" style="margin-top:8px">${Array.from({ length: k }, (_, i) => `<div class="row"><i style="width:14px;height:14px;border-radius:4px;background:${B.PLAYER[i + 1]};flex:none"></i><span class="grow">${PNAME[i + 1]}</span><span class="seg" role="group">${LEVELS.map(l => `<button type="button" data-lv="${i}" data-l="${l}" aria-pressed="${levels[i] === l}">${LEVEL_NAME[l]}</button>`).join('')}</span></div>`).join('')}</div>
@@ -944,6 +1001,7 @@
         <div class="row" style="margin-top:12px"><button class="btn primary grow" id="p-start">Start</button><button class="btn" id="p-online">Online</button></div>
         ${window.COACH ? '<div class="row" style="margin-top:8px"><button class="btn small" id="p-learn">Guided first game</button><button class="btn small" id="p-rules">Rules</button></div>' : ''}`;
       Play.board.render({});
+      panel.querySelector('.st-back').onclick = () => showTab('play', true, true);
       panel.querySelector('#p-online').onclick = () => Play.onlineSheet();
       if (window.COACH) {
         panel.querySelector('#p-learn').onclick = () => Play.startTutorial();
@@ -1047,7 +1105,7 @@
       S.play = { me: 0, daily: day, id: Date.now(), fresh: true, state: T.newGame(map, { seed: d.seed, deckId: map.ticketDecks[0].id, seats, options: {} }) };
       Play.hint = null; Play.sel = null; Play.stationMode = false;
       save();
-      if (S.tab !== 'play') showTab('play', true); else await Play.show();
+      if (S.tab !== 'play' || Play.cards) showTab('play', true); else await Play.show();
       FX.play('shuffle'); toast('Daily game: ' + map.name + ' against Hard');
     },
     // the guided first game (js/tutorial.js + shared js/coach.js): a fixed deal, you against one Easy computer.
@@ -1066,7 +1124,7 @@
       Play.hint = null; Play.sel = null; Play.stationMode = false;
       save();
       Play.tour.reset();
-      if (S.tab !== 'play') showTab('play', true); else await Play.show();
+      if (S.tab !== 'play' || Play.cards) showTab('play', true); else await Play.show();
       if (Play.board) Play.board.toAuto();
       FX.play('shuffle');
       Play.tour.start();
@@ -1150,6 +1208,7 @@
     // computers move one action at a time, with a pause so you can follow
     pump() {
       const p = S.play; if (!p || p.online || Play.busy) return;
+      if (Play.cards) return; // the maps are showing: the game waits for Continue
       if (document.hidden) return; // a tab in the background waits; the computers carry on when it is shown again
       const s = p.state;
       if (s.phase === 'over') return;
@@ -1164,7 +1223,7 @@
         Play.record();
         if (a.type === 'claim' && S.play.state.owner[a.route] === seat) Play.flashRoute(a.route);
         save();
-        if (S.tab === 'play') { Play.render(); Play.fx(st, S.play.state); }
+        if (S.tab === 'play') { Play.render(); if (!Play.cards) Play.fx(st, S.play.state); }
         Play.pump();
       };
       const wait = s.phase === 'setup' ? 150 : delay();
@@ -1745,20 +1804,23 @@
           return r ? r.id : null;
         },
       }),
-      pauseIf: () => S.tab !== 'play' || !tut() || !!Play.replay || (!!sheetEl && sheetEl.dataset.kind !== 'tickets'),
+      pauseIf: () => S.tab !== 'play' || Play.cards || !tut() || !!Play.replay || (!!sheetEl && sheetEl.dataset.kind !== 'tickets'),
     });
   }
   buildTabs();
-  const start = (location.hash || '').slice(1);
-  history.replaceState({ tab: TABS.some(t => t[0] === start) ? start : S.tab }, '', location.hash || '#' + S.tab);
-  showTab(TABS.some(t => t[0] === start) ? start : S.tab, false);
+  // opening the site shows the maps, with Continue for the game you left. #play (a reload in the middle of a game), the
+  // other sections' links, an online room and a real-table game on the Table go straight in.
+  const start = (location.hash || '').slice(1), known = TABS.some(t => t[0] === start);
+  const maps = start === 'home' || (!start && !(S.tab === 'table' && S.table)), first = known ? start : maps ? 'play' : S.tab;
+  showTab(first, false, maps);
+  history.replaceState(Object.assign({}, history.state, { tab: first, cards: Play.cards }), '', start && !maps ? location.hash : hashOf(first));
   if (Play.tour && S.play && S.play.tutorial && S.play.state.phase !== 'over') Play.tour.resume(); // carry on after a reload
   // home-screen app (js/pwa.js, shared _pwa kit): a new deploy reloads by itself only when nothing would be lost
   if (window.PWA) window.PWA.safeToReload = () => {
     const ae = document.activeElement;
     if (Play.net || (S.play && S.play.online) || sheetEl || Play.busy) return false;
     if (ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return false;
-    return S.tab === 'settings' || S.tab === 'lab' || !S.play || S.play.state.phase === 'over';
+    return S.tab === 'settings' || S.tab === 'lab' || Play.cards || !S.play || S.play.state.phase === 'over';
   };
   Play.findPlayers();
   window.TTRApp = { S, Table, Play, Lab, save, closeSheet }; // for tests / debugging

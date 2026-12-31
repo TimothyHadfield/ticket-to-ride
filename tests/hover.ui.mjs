@@ -26,5 +26,6 @@ for (const k of ['primary', 'warm', 'primary small', 'warm small']) {
 }
 await p.evaluate(() => document.getElementById('t-w').remove());
 const no = p.getByText('No thanks', { exact: true }); if (await no.isVisible().catch(() => false)) await no.click();
-await point('#p-start', 'the real Start button');
+const card = p.locator('[data-st-card="usa"]'); if (await card.isVisible()) await card.click(); await p.waitForSelector('#p-start');
+await point('#p-start','the real Start button');
 await b.close(); server.close(); console.log(bad ? `FAILED ${bad}` : 'PASS'); process.exit(bad ? 1 : 0);

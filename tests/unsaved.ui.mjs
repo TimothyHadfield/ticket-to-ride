@@ -12,7 +12,7 @@ const root = process.env.SITE_ROOT || path.join(path.dirname(fileURLToPath(impor
 const G = /SKGame/.test(readFileSync(path.join(root, 'js/app.js'), 'utf8')) ? { name: 'Skull_King', ready: () => window.App && document.querySelector('[data-net-name]'),
   create: async (p) => { await p.fill('[data-net-name]', 'Ann'); await p.evaluate(() => document.querySelector('[data-act="net-create"]').click()); }, playing: () => !!App.play.state }
   : existsSync(path.join(root, 'js/odds.js')) && /TTRApp/.test(readFileSync(path.join(root, 'js/app.js'), 'utf8')) ? { name: 'Ticket_to_Ride', ready: () => window.TTRApp && document.querySelector('#v-play *'),
-    create: async (p) => { await p.evaluate(() => TTRApp.Play.hostSheet()); await p.fill('#n-name', 'Ann'); await p.evaluate(() => document.querySelector('.sheet [data-ok]').click()); }, playing: () => !!(TTRApp.S.play && TTRApp.S.play.online) }
+    create: async (p) => { const card = p.locator('[data-st-card="usa"]'); if (await card.isVisible()) { await card.click(); await p.waitForSelector('#p-start'); } await p.evaluate(() => TTRApp.Play.hostSheet()); await p.fill('#n-name', 'Ann'); await p.evaluate(() => document.querySelector('.sheet [data-ok]').click()); }, playing: () => !!(TTRApp.S.play && TTRApp.S.play.online) }
     : { name: 'Catan', hash: '#online', seed: { 'catan.settings': JSON.stringify({ speed: 'test', n: 3, seats: ['human', 'online', 'medium'], netName: 'Ann' }) }, ready: () => window.CatanNet && window.__catan,
       create: (p) => p.evaluate(() => document.querySelector('#startBtn').click()), playing: () => !!(__catan.app.net && __catan.app.net.pub) };
 // createOnline = the kit's own local room, with isHost and problem put on every snapshot by the test
