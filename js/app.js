@@ -1314,11 +1314,11 @@
     },
     async netRoom() {
       if (Play.net) return Play.net.room;
-      const mod = await import(new URL('js/online.js?v=f6b7aa0c', location.href).href);
+      const mod = await import(new URL('js/online.js?v=b68202f2', location.href).href);
       const room = mod.createOnline({ game: StandIn.wrap(window.TTROnlineGame.game), gameId: 'ticket-to-ride', botDelayMs: delay() });
       Play.net = { room, snap: null };
       room.on('change', snap => Play.onSnap(snap));
-      room.on('error', msg => refuse(msg));
+      room.on('error', msg => { if (msg !== unsaved) refuse(msg); }); // sayUnsaved() is already saying a failed save
       Play.netFlag(true);
       return room;
     },
@@ -1465,7 +1465,7 @@
     // the list has its own listener object, so looking doesn't count as being in a room (Play.net).
     finder: null,
     findPlayers() {
-      import(new URL('js/online.js?v=f6b7aa0c', location.href).href).then(m => m.findPlayers({
+      import(new URL('js/online.js?v=b68202f2', location.href).href).then(m => m.findPlayers({
         online: () => Play.finder || (Play.finder = m.createOnline({ game: window.TTROnlineGame.game, gameId: 'ticket-to-ride' })),
         code: '#n-code', join: '[data-join]', create: '[data-host]', after: '[data-join]',
         onJoin: code => (S.settings.netName ? Play.joinCode(code, S.settings.netName) : Play.joinSheet(code)),
