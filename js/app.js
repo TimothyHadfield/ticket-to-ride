@@ -690,6 +690,7 @@
     },
     // something new from the maps: the game you left can't be kept beside it, so it asks first (as New game does)
     freshStart(then) {
+      if (S.play && S.play.online && !Play.net) S.play = null; // left over from a room that is gone: nothing to continue or lose
       if (S.play && S.play.state.phase === 'over') { Play.recordProfile(); S.play = null; save(); }
       if (Play.left()) Play.confirmNew(then); else then();
     },

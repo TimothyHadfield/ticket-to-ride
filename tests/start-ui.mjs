@@ -117,6 +117,32 @@ for (const [name, engine, viewport] of [['phone', 'webkit', { width: 393, height
       await p.evaluate(() => { TTRApp.S.table = null; TTRApp.save(); localStorage.setItem('ttr:online', '1'); });
       await open(); assert.equal(await cards(), 0); assert.equal(await p.locator('.code-big').innerText(), '42');
     });
+    await t.test('a game left over from a room that is gone: a card opens its setup, and the room can still be rejoined', async () => {
+      const start = async () => { await p.evaluate(() => { localStorage.removeItem('ttr:online'); }); await open(); await p.click('[data-st-card="switzerland"]'); await p.waitForSelector('#p-start:visible'); await p.click('#p-start'); await p.waitForFunction(() => { const q = TTRApp.S.play; return q && q.state.players[q.me].pending; }); await p.evaluate(() => { const q = TTRApp.S.play; TTRApp.Play.act({ type: 'keepTickets', keep: q.state.players[q.me].pending.tickets.slice() }); }); await open('#play'); };
+      await start(); await p.evaluate(() => { TTRApp.S.play.online = true; TTRApp.Play.net = null; }); // no connection, still in memory
+      const sheet = await p.evaluate(() => { const e = document.querySelector('.sheet.show'); return e ? e.innerText.slice(0, 200) : ''; }); assert.equal(sheet, '');
+      await p.click('[data-tab=play]:visible'); await p.waitForTimeout(300); assert.equal(await cards(), 6);
+      await p.click('[data-st-card="india"]'); await p.waitForSelector('#p-start:visible'); assert.equal(await p.locator('#v-play [name=map]').inputValue(), 'india'); assert.equal(await saved(), null);
+      await p.evaluate(() => localStorage.setItem('ttr:online', '1')); await open(); assert.equal(await p.locator('.code-big').innerText(), '42', 'rejoined');
+      await p.evaluate(() => localStorage.removeItem('ttr:online'));
+    });
+    await t.test('the maps opened at any point of a computer’s turn: no move lost or played twice', async () => {
+      await p.evaluate(() => { TTRApp.S.play = null; TTRApp.save(); localStorage.removeItem('ttr:online'); }); await open(); await p.click('[data-st-card="usa"]'); await p.waitForSelector('#p-start:visible'); await p.click('[data-opp="2"]'); await p.click('#p-start');
+      await p.waitForFunction(() => { const q = TTRApp.S.play; return q && q.state.players[q.me].pending; });
+      await p.evaluate(() => { const q = TTRApp.S.play; TTRApp.Play.act({ type: 'keepTickets', keep: q.state.players[q.me].pending.tickets.slice() }); }); await open('#play');
+      const log = () => p.evaluate(() => TTRApp.S.play.state.log.map((x) => JSON.stringify(x)));
+      for (const ms of [0, 150, 400, 900]) {
+        await p.waitForFunction(() => { const q = TTRApp.S.play.state; return q.phase === 'main' && q.turn === 0 && !TTRApp.Play.busy; }, null, { timeout: 20000 });
+        const before = await log();
+        await p.evaluate(() => { for (let i = 0; i < 2; i++) TTRApp.Play.act({ type: 'draw', from: 'deck' }); });
+        await p.waitForTimeout(ms); await p.click('[data-tab=play]:visible'); await p.click('[data-st-go]'); // straight back, a move may be on its way
+        await p.waitForTimeout(ms); await p.click('[data-tab=play]:visible'); await p.waitForTimeout(1500); const held = await log(); await p.click('[data-st-go]');
+        await p.waitForFunction(() => TTRApp.S.play.state.turn === 0 && !TTRApp.Play.busy, null, { timeout: 20000 });
+        const after = await log(); assert.deepEqual(after.slice(0, before.length), before); assert.deepEqual(after.slice(0, held.length), held, 'nothing lost');
+        const turns = await p.evaluate((n) => TTRApp.S.play.state.log.slice(n).map((x) => x.seat ?? x.p ?? x.player), before.length);
+        const runs = turns.filter((x) => x != null).filter((x, i, a) => x !== a[i - 1]); assert.deepEqual(runs, [0, 1, 2], `each player had one turn (${ms} ms): ${JSON.stringify(turns)}`);
+      }
+    });
     await t.test('no page errors', () => assert.deepEqual(errs, []));
   });
 }
