@@ -48,12 +48,16 @@
 
   // ---------------------------------------------------------------- maps
   const mapCache = {};
+  const mapComing = {}; // asked for and not here yet: the maps screen asks early, the tap uses the same answer
   function getMap(id) {
     if (mapCache[id]) return Promise.resolve(mapCache[id]);
+    if (mapComing[id]) return mapComing[id];
     // the board art (real coastlines, lakes, borders) is a separate file; without it the board draws the plain land
     const art = fetch('maps/' + id + '.art.json?v=' + VERSION).then(r => r.ok ? r.json() : null).catch(() => null);
-    return Promise.all([fetch('maps/' + id + '.json?v=' + VERSION).then(r => { if (!r.ok) throw new Error('map ' + id); return r.json(); }), art])
+    const got = Promise.all([fetch('maps/' + id + '.json?v=' + VERSION).then(r => { if (!r.ok) throw new Error('map ' + id); return r.json(); }), art])
       .then(([m, a]) => { if (a) Object.defineProperty(m, 'art', { value: a }); mapCache[id] = T.register(m); return m; });
+    mapComing[id] = got; got.catch(() => {}).then(() => { delete mapComing[id]; });
+    return got;
   }
   const cityName = (map, id) => G.index(map).cityById[id].name;
   // place = a city, or a country (Switzerland's border tickets)
