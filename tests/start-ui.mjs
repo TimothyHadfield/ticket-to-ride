@@ -46,6 +46,7 @@ for (const [name, engine, viewport] of [['phone', 'webkit', { width: 393, height
       await open(); assert.equal(await cards(), 6);
       const s = await p.evaluate(() => { const e = document.querySelector('#start'), v = document.querySelector('.tabbar'), foot = document.querySelector('.st-foot').getBoundingClientRect().bottom; return { scroll: e.scrollHeight - e.clientHeight, page: document.documentElement.scrollWidth - innerWidth, foot, bar: v.offsetParent ? v.getBoundingClientRect().top : innerHeight }; });
       assert.ok(s.scroll <= 0 && s.page <= 0 && s.foot <= s.bar, JSON.stringify(s));
+      const low = await p.evaluate(() => Math.min(...[...document.querySelectorAll('.st-card')].map((c) => c.offsetHeight))); assert.ok(low >= (name === 'phone' ? 140 : 280), `cards ${low} px tall`);
       assert.equal(await p.locator('[data-st-go]').count(), 0, 'nothing to continue yet');
       assert.ok(await p.locator('a.brand[href="../"]').isVisible(), 'the Hub icon');
     });
