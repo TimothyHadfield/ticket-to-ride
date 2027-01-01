@@ -1382,9 +1382,9 @@
     async netResume() {
       let net = null;
       try {
-        const room = await Play.netRoom(); net = Play.net;
+        const room = await Play.netRoom(); net = Play.net; net.back = true;
         const ok = await room.resume();
-        if (Play.net !== net) { if (ok) room.leave(); return; } // cancelled while it was connecting: don't sit in the room unseen
+        if (Play.net !== net) return; // cancelled while it was connecting (netLeave)
         if (ok) { Play.mapsNext = false; return; }
       } catch (e) { if (Play.net !== net) return; }
       Play.netEnd();
@@ -1394,7 +1394,7 @@
       const mod = await import(new URL('js/online.js?v=e980ca45', location.href).href);
       const room = mod.createOnline({ game: StandIn.wrap(window.TTROnlineGame.game), gameId: 'ticket-to-ride', botDelayMs: delay() });
       Play.net = { room, snap: null };
-      room.on('change', snap => Play.onSnap(snap));
+      room.on('change', snap => { if (Play.net && Play.net.room === room) Play.onSnap(snap); }); // (not one being left)
       room.on('error', msg => { if (msg !== unsaved) refuse(msg); }); // sayUnsaved() is already saying a failed save
       Play.netFlag(true);
       return room;
@@ -1443,6 +1443,10 @@
     async netLeave() {
       const net = Play.net; if (!net) return;
       toast('Leaving…'); Play.mapsNext = false;
+      if (net.back && !net.snap) { // still coming back after a reload: leave() gives the seat up only once the room is here
+        const off = net.room.on('change', s => { if (s.code) { off(); net.room.leave(); } });
+        return Play.netEnd();
+      }
       await net.room.leave();
       if (Play.net === net) Play.netEnd(); // (not a room opened meanwhile)
     },
