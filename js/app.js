@@ -1434,7 +1434,7 @@
       if (!Play.net) return;
       Play.net = null; Play.netFlag(false); Play.gen++; sayUnsaved(null);
       if (S.play && S.play.online) S.play = null;
-      if (Play.mapsNext && S.tab === 'play' && !S.play) { Play.cards = true; history.replaceState({ tab: 'play', cards: true }, '', hashOf('play')); } // opened for the maps, and the room isn't there
+      if (Play.mapsNext && S.tab === 'play' && !S.play && !sheetEl) { Play.cards = true; history.replaceState({ tab: 'play', cards: true }, '', hashOf('play')); } // opened for the maps, and the room isn't there
       Play.mapsNext = false;
       closeSheet(true);
       if (msg) toast(msg);
