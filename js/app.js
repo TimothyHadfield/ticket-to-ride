@@ -1413,6 +1413,7 @@
         Play.board = makeBoard('play', map, { onRoute: Play.onRoute, onCity: Play.onCity, cityActive: () => !!Play.stationMode, homeLabelPx: Play.homeLabelPx, focus: Play.focus });
         if (S.tab === 'play') { $('#sub').textContent = map.name; sizeBoards(); }
       }
+      if (snap.status === 'playing' && snap.pub && snap.mySeat >= 0 && !snap.mine) return; // the table is here a moment before my own cards: wait for them
       if (snap.pub && snap.mySeat >= 0) {
         const v = window.TTROnlineGame.merge(snap.pub, snap.mine, snap.mySeat);
         const prev = S.play && S.play.online ? S.play : null;
