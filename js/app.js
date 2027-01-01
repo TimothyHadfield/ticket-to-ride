@@ -109,6 +109,7 @@
     if (!TABS.some(t => t[0] === id)) id = 'play';
     const was = S.tab === 'play' && Play.cards;
     Play.cards = id === 'play' && !!cards && !Play.net && !Play.netFlag();
+    Play.mapsNext = id === 'play' && !!cards && !Play.cards; // a room comes before the maps; they follow if it isn't there
     if (was && Play.cards) push = false; // there already
     S.tab = id; save();
     document.body.dataset.view = id; // not data-tab: that marks the tab buttons
@@ -720,7 +721,7 @@
       Play.render();
       sizeBoards();
       Play.pump();
-      if (!Play.net && !S.play && Play.netFlag()) Play.netRoom().then(r => r.resume()).then(ok => { if (!ok) Play.netEnd(); }).catch(() => Play.netEnd());
+      if (!Play.net && !S.play && Play.netFlag()) Play.netResume();
     },
     // ---- the game log (shared kit js/profile.js): it follows the table; opens the record, or carries it on after a reload (repeats are ignored)
     pf: () => (window.TTRProfile && window.Profile) || null,
@@ -728,7 +729,7 @@
     chal: () => !!Play.pf() && !!S.play && Play.pf().isChallenge(Play.slot()),
     logSync() {
       const P = Play.pf(), R = window.TTRProfile, p = S.play; if (!P) return;
-      if (!Play.net && !Play.netFlag()) P.settle(false, 'online');
+      if (!Play.net && !Play.netFlag() && !Play.kitRoom()) P.settle(false, 'online'); // (no internet: the room may still be there)
       if (p && p.online) {
         const s = p.state, code = Play.net && Play.net.snap && Play.net.snap.code; if (!code) return;
         const cpu = Play.net.snap.seats.filter(x => x.kind === 'computer').map(() => (Play.net.snap.options || {}).level || 'medium');
@@ -1376,9 +1377,21 @@
     netFlag(v) {
       try { if (v === undefined) return localStorage.getItem('ttr:online') === '1'; if (v) localStorage.setItem('ttr:online', '1'); else localStorage.removeItem('ttr:online'); } catch (e) { return false; }
     },
+    // the room online.js remembers: it keeps it when a reload has no internet, so the next start tries again
+    kitRoom() { try { return !!localStorage.getItem('online.ticket-to-ride'); } catch (e) { return false; } },
+    async netResume() {
+      let net = null;
+      try {
+        const room = await Play.netRoom(); net = Play.net;
+        const ok = await room.resume();
+        if (Play.net !== net) { if (ok) room.leave(); return; } // cancelled while it was connecting: don't sit in the room unseen
+        if (ok) { Play.mapsNext = false; return; }
+      } catch (e) { if (Play.net !== net) return; }
+      Play.netEnd();
+    },
     async netRoom() {
       if (Play.net) return Play.net.room;
-      const mod = await import(new URL('js/online.js?v=b68202f2', location.href).href);
+      const mod = await import(new URL('js/online.js?v=e980ca45', location.href).href);
       const room = mod.createOnline({ game: StandIn.wrap(window.TTROnlineGame.game), gameId: 'ticket-to-ride', botDelayMs: delay() });
       Play.net = { room, snap: null };
       room.on('change', snap => Play.onSnap(snap));
@@ -1421,15 +1434,17 @@
       if (!Play.net) return;
       Play.net = null; Play.netFlag(false); Play.gen++; sayUnsaved(null);
       if (S.play && S.play.online) S.play = null;
+      if (Play.mapsNext && S.tab === 'play' && !S.play) { Play.cards = true; history.replaceState({ tab: 'play', cards: true }, '', hashOf('play')); } // opened for the maps, and the room isn't there
+      Play.mapsNext = false;
       closeSheet(true);
       if (msg) toast(msg);
       if (S.tab === 'play') Play.show();
     },
     async netLeave() {
       const net = Play.net; if (!net) return;
-      toast('Leaving…');
+      toast('Leaving…'); Play.mapsNext = false;
       await net.room.leave();
-      Play.netEnd();
+      if (Play.net === net) Play.netEnd(); // (not a room opened meanwhile)
     },
     confirmLeave() {
       const P = Play.pf(), o = P && P.openGame('online');
@@ -1500,10 +1515,10 @@
       sh.querySelector('[data-ok]').onclick = async () => {
         const name = Play.takeName(sh, 'n-name');
         closeSheet(true);
-        const room = await Play.netRoom();
+        const room = await Play.netRoom(), net = Play.net;
         Play.render();
         const r = await room.createRoom({ name, seats: ['human'].concat(kinds.slice(0, n - 1).map(k => k === 'friend' ? 'empty' : 'computer')), options: { mapId: map.id, deckId: Play.setupDeck || map.ticketDecks[0].id, level, house: houseRules() } });
-        if (!r.ok) Play.netEnd();
+        if (!r.ok && Play.net === net) Play.netEnd();
       };
     },
     joinSheet(code0) {
@@ -1519,17 +1534,20 @@
     },
     async joinCode(code, name) {
       closeSheet(true);
-      const room = await Play.netRoom();
+      const room = await Play.netRoom(), net = Play.net;
       Play.render();
-      const r = await room.joinRoom(code, name);
-      if (!r.ok) { Play.netEnd(); Play.joinSheet(code); } // keep the code so a typo is easy to fix
+      const back = backCloses(() => Play.netLeave()); // the phone's Back while the host is asked = Cancel
+      const r = await room.joinRoom(code, name); back();
+      if (r.ok) return;
+      if (Play.net === net) Play.netEnd();
+      if (!r.left && !Play.net) Play.joinSheet(code); // keep the code so a typo is easy to fix
     },
     // "Find players" (shared online.js) in the Online sheet: lists waiting rooms, a tap joins one (the Join sheet asks
     // for a name first if there is none yet). "Make a room and wait" opens Create room. Only the module loads here;
     // the list has its own listener object, so looking doesn't count as being in a room (Play.net).
     finder: null,
     findPlayers() {
-      import(new URL('js/online.js?v=b68202f2', location.href).href).then(m => m.findPlayers({
+      import(new URL('js/online.js?v=e980ca45', location.href).href).then(m => m.findPlayers({
         online: () => Play.finder || (Play.finder = m.createOnline({ game: window.TTROnlineGame.game, gameId: 'ticket-to-ride' })),
         code: '#n-code', join: '[data-join]', create: '[data-host]', after: '[data-join]',
         onJoin: code => (S.settings.netName ? Play.joinCode(code, S.settings.netName) : Play.joinSheet(code)),
@@ -1817,6 +1835,7 @@
   // other sections' links, an online room and a real-table game on the Table go straight in.
   const start = (location.hash || '').slice(1), known = TABS.some(t => t[0] === start);
   const maps = start === 'home' || (!start && !(S.tab === 'table' && S.table)), first = known ? start : maps ? 'play' : S.tab;
+  if (!S.play && Play.kitRoom()) Play.netFlag(true); // still in a room, though the last start had no internet
   showTab(first, false, maps);
   history.replaceState(Object.assign({}, history.state, { tab: first, cards: Play.cards }), '', start && !maps ? location.hash : hashOf(first));
   if (Play.tour && S.play && S.play.tutorial && S.play.state.phase !== 'over') Play.tour.resume(); // carry on after a reload
