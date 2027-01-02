@@ -1,0 +1,82 @@
+name: deepttr experiment
+# docs/deepttr-plan.md. Runs only on pushes to this branch; never touches the site. Outside code and weights are fetched
+# here, used here and not kept: only text reports and game scores are uploaded.
+#   deepttr-run/rehearse  checks the bridge (mirror, leak), plays the control games, then the small screen
+on:
+  push:
+    branches: ['deepttr-run/rehearse']
+permissions:
+  contents: read
+env:
+  DEEPTTR_DEVICE: cpu
+  OMP_NUM_THREADS: 1
+jobs:
+  rehearse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Fetch and build at one commit
+        run: bash tests/deepttr-setup.sh "$RUNNER_TEMP/ttr" mirror
+      - name: Bridge against its own engine
+        run: |
+          set -o pipefail
+          W="$RUNNER_TEMP/ttr/python/deepttr/weights/deepttr-small.pt"
+          { echo "small net $(stat -c %s "$W") bytes, gzip $(gzip -9c "$W" | wc -c), sha256 $(sha256sum "$W" | cut -d' ' -f1)"
+            node tests/deepttr-arena.js mirror "$RUNNER_TEMP/ttr/data/maps/usa" "$RUNNER_TEMP/ttr/engine/target/release/examples/mirror" 80; } 2>&1 | tee -a report.txt
+      - name: Nothing hidden gets in
+        run: |
+          set -o pipefail
+          node tests/deepttr-arena.js leak "$RUNNER_TEMP/ttr/data/maps/usa" 40 2>&1 | tee -a report.txt
+      - name: Its own claim, its own engine (50 deals against its card hoarder)
+        run: |
+          set -o pipefail
+          cd "$RUNNER_TEMP" && OMP_NUM_THREADS=4 python -m deepttr.match net-small hoard --deals 50 --players 2 --seed 1 2>&1 | tee -a "$GITHUB_WORKSPACE/report.txt"
+      - name: Control games (not counted, seed 909)
+        run: |
+          set -o pipefail
+          go() { # rival players deals
+            pids=""; for s in 0 1 2 3; do node tests/deepttr-arena.js play "$RUNNER_TEMP/ttr/data/maps/usa" $1 $2 $3 909 $s 4 c-$1-$2-$s.json & pids="$pids $!"; done
+            for p in $pids; do wait $p; done
+            node tests/deepttr-arena.js sum "control $1" 2.39 c-$1-$2-*.json
+          }
+          { go self 2 8; go self 4 4; go hard 2 40; } 2>&1 | tee -a report.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: report, path: report.txt, retention-days: 30 }
+
+  screen:
+    needs: rehearse
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      max-parallel: 3
+      fail-fast: false
+      matrix:
+        players: [2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Fetch and build at one commit
+        run: bash tests/deepttr-setup.sh "$RUNNER_TEMP/ttr"
+      - name: Play
+        env:
+          N: ${{ matrix.players }}
+        run: |
+          set -o pipefail
+          C=tests/deepttr-run.json; D=$(jq -r ".screen.deals[\"$N\"]" $C); SEED=$(jq -r .screen.seed $C); mkdir out; pids=""
+          for s in 0 1 2 3; do node tests/deepttr-arena.js play "$RUNNER_TEMP/ttr/data/maps/usa" expert $N $D $SEED $s 4 out/p$N-$s.json & pids="$pids $!"; done
+          for p in $pids; do wait $p; done
+          node tests/deepttr-arena.js sum "screen" "$(jq -r .z $C)" out/p$N-*.json 2>&1 | tee out/screen-$N.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'screen-${{ matrix.players }}', path: out, retention-days: 30 }
