@@ -70,6 +70,11 @@ it isn't weaker. It loads only when needed; a failed load says so and never play
 
 At 5 players v2.3 has no trained net and plays its older search, as on the site.
 
+**Against Hard (written before its games):** the shipped files against the frozen Hard (`tests/baseline-ai.js`, the one
+v2.3's 86.8% and its rating were measured against), 2 players, 200 deals, both seats, 400 games, seed 912. Played once, read
+once, whatever it gives. The setup's line "Expert beats Hard" on the USA map becomes its percentage, and Expert's rating
+becomes Hard's 1550 + 400 x log10(p / (1 - p)), rounded to ten, as it was done for v2.3.
+
 **Same moves (run 53290432597, GitHub, the original through Python against the shipped files):** 7,948 of 8,012 choices
 (99.2%) in 40 games, and 2,376 of 2,392 in the 12 games kept in `tests/deepttr-games.json`. Where they differ, the two
 moves were almost level for the net. Mirror 17,869 of 17,869 and leak 2,516 of 2,516 again with the page's own code.

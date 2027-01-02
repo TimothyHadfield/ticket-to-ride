@@ -1,37 +1,31 @@
 name: deepttr games
-# The shipped files (js/deepttr/) against Expert v2.3 (js/expert.js), docs/deepttr-plan.md, "On the site". Runs only on
-# pushes to `deepttr-run/shipped`; never touches the site. No outside code is fetched.
-# (The first trial, run 53285230751, played the original network through Python: see commit acd564e for its recipe.)
+# The shipped files (js/deepttr/) against the frozen Hard (tests/baseline-ai.js), for the site's strength line and
+# Expert's rating: docs/deepttr-plan.md, "Against Hard". Runs only on pushes to `deepttr-run/hard`; never touches the
+# site. No outside code is fetched. (The games against Expert v2.3, run 53294291784: see commit 9183496 for its recipe.)
 on:
   push:
-    branches: ['deepttr-run/shipped']
+    branches: ['deepttr-run/hard']
 permissions:
   contents: read
 jobs:
-  screen:
+  hard:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
-    strategy:
-      max-parallel: 3
-      fail-fast: false
-      matrix:
-        players: [2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with: { node-version: 24 }
       - name: Play
         env:
-          N: ${{ matrix.players }}
           DEEPTTR_NET: shipped
         run: |
           set -o pipefail
-          C=tests/deepttr-run.json; D=$(jq -r ".shipped.deals[\"$N\"]" $C); SEED=$(jq -r .shipped.seed $C); mkdir out; pids=""
+          C=tests/deepttr-run.json; D=$(jq -r '.hard.deals["2"]' $C); SEED=$(jq -r .hard.seed $C); mkdir out; pids=""
           (cd js/deepttr && sha256sum -c SHA256SUMS)
-          for s in 0 1 2 3; do node tests/deepttr-arena.js play - expert $N $D $SEED $s 4 out/p$N-$s.json & pids="$pids $!"; done
+          for s in 0 1 2 3; do node tests/deepttr-arena.js play - hard 2 $D $SEED $s 4 out/p2-$s.json & pids="$pids $!"; done
           for p in $pids; do wait $p; done
-          node tests/deepttr-arena.js sum "shipped" "$(jq -r .z $C)" out/p$N-*.json 2>&1 | tee out/shipped-$N.txt
+          node tests/deepttr-arena.js sum "shipped" "$(jq -r .z $C)" out/p2-*.json 2>&1 | tee out/hard-2.txt
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'shipped-${{ matrix.players }}', path: out, retention-days: 30 }
+        with: { name: 'hard-2', path: out, retention-days: 30 }
