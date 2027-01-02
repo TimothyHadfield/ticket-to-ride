@@ -396,6 +396,8 @@ table.scores tr.win td { color: var(--accent-warm); font-weight: 700; }
 .toast.show { transform: translate(-50%, 0); opacity: 1; }
 .toast.show button { pointer-events: auto; }
 .toast button { background: none; border: 0; color: var(--accent-warm); font-weight: 700; padding: 0; }
+.toast[data-stay="1"] { width: max-content; max-width: calc(100vw - 32px); }
+.toast[data-stay="1"] button { white-space: nowrap; }
 @media (min-width: 900px) { .toast { bottom: 24px; } }
 
 .cover { position: fixed; inset: 0; background: var(--bg); z-index: 45; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }

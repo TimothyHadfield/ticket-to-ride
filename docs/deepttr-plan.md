@@ -137,6 +137,7 @@ Run 53289043149 (measured 2027-01-02, GitHub runner, one thread, 400 positions f
 - Plus the program that runs it (onnxruntime-web): 14.9 MB, 3.8 MB gzipped. A smaller custom build is possible, not tried.
 - **Download with the shrunken net:** 8.8 MB if everything is sent compressed (measured sizes); about 11 MB if the host does
   not compress the net file (reasoned). Once, then kept by the browser.
+- **Replaced:** the site uses our own program and a smaller file instead, see "On the site".
 - **iPhone:** NOT measured. Reasoned: well under half a second a move on a recent iPhone, so not laptops only. Memory was
   not measured; reasoned at 50 to 150 MB.
 - The shrunken net's strength was not measured in games, only its choices (98.3% the same).
