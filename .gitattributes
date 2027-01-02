@@ -6,3 +6,4 @@ js/profile.js -text
 js/online.js -text
 sw.js -text
 tools/pwa-check.mjs -text
+js/deepttr/** -text

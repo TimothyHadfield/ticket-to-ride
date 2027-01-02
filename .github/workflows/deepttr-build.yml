@@ -1,0 +1,52 @@
+name: deepttr build
+# Builds Expert's files for the USA map (js/deepttr/) from one pinned DeepTTR commit and our own small program
+# (tools/deepttr/). Runs only on pushes to `deepttr-build`; never touches the site. docs/deepttr-plan.md, "On the site".
+# Download the artifact `deepttr`, copy js/deepttr/* and tests/deepttr-games.json from it, and commit.
+on:
+  push:
+    branches: ['deepttr-build']
+permissions:
+  contents: read
+env:
+  DEEPTTR_DEVICE: cpu
+  OMP_NUM_THREADS: 1
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Source at one commit
+        run: |
+          sudo apt-get install -y -q clang-18 lld-18 >/dev/null
+          bash tests/deepttr-setup.sh "$RUNNER_TEMP/ttr" mirror
+      - name: Build
+        run: |
+          set -o pipefail
+          mkdir -p out/js/deepttr out/tests
+          { test "$(sha256sum "$RUNNER_TEMP/ttr/python/deepttr/weights/deepttr-small.pt" | cut -d' ' -f1)" = cf9e5ba8012ef901146601985b2cf77524e1df57e6decdee8986bc3c2886f7cf
+            bash tools/deepttr/build.sh out/js/deepttr
+            python tools/deepttr/build.py out/js/deepttr/net.bin
+            cp "$RUNNER_TEMP/ttr/LICENSE" out/js/deepttr/LICENSE-DeepTTR
+            (cd out/js/deepttr && sha256sum LICENSE-DeepTTR net.bin net.wasm | tee SHA256SUMS && for f in net.bin net.wasm; do echo "$f $(stat -c %s $f) bytes, gzip $(gzip -9c $f | wc -c)"; done); } 2>&1 | tee out/report.txt
+      - name: The page's bridge against its own engine, and nothing hidden gets in
+        run: |
+          set -o pipefail
+          { node tests/deepttr-arena.js mirror "$RUNNER_TEMP/ttr/data/maps/usa" "$RUNNER_TEMP/ttr/engine/target/release/examples/mirror" 80
+            node tests/deepttr-arena.js leak "$RUNNER_TEMP/ttr/data/maps/usa" 40; } 2>&1 | tee -a out/report.txt
+      - name: Same moves as the original
+        run: |
+          set -o pipefail
+          export DEEPTTR_DIR=out/js/deepttr
+          { node tests/deepttr-arena.js sheet 12 out/tests/deepttr-games.json
+            DEEPTTR_NET=shipped node tests/deepttr-arena.js same out/tests/deepttr-games.json
+            node tests/deepttr-arena.js sheet 40 more.json
+            DEEPTTR_NET=shipped node tests/deepttr-arena.js same more.json; } 2>&1 | tee -a out/report.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: deepttr, path: out, retention-days: 30 }

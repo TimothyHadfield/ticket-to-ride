@@ -1,10 +1,14 @@
-// DeepTTR's small network against our computers, by our rules (docs/deepttr-plan.md). <maps> = its data/maps/usa folder.
+// DeepTTR's small network against our computers, by our rules (docs/deepttr-plan.md). <maps> = its data/maps/usa folder,
+// or - to do without. It plays through js/deepttr.js, the code of the page.
 //   node tests/deepttr-arena.js mirror <maps> <mirror program> <games>     our bridge against its own engine, whole games
 //   node tests/deepttr-arena.js leak <maps> <games>                        hidden cards never reach the network; 3 planted peeks
 //   node tests/deepttr-arena.js play <maps> <rival> <players> <deals> <seed> <part> <parts> <out.json>
 //        rival = expert | hard | self; each deal is played once with DeepTTR in every seat, rivals in all the others
 //   node tests/deepttr-arena.js sum <label> <z> <parts.json...>            one result; refuses a missing or doubled deal
-// DEEPTTR_NET=fake plays with made-up numbers instead of the network (to try the script out).
+//   node tests/deepttr-arena.js sheet <games> <out.json>                   whole games of the network against itself, as moves
+//   node tests/deepttr-arena.js same <sheet.json>                          how often the network in use picks the sheet's move
+// Which network: DEEPTTR_NET=shipped the files in js/deepttr/ (or DEEPTTR_DIR), fake = made-up numbers to try the script
+// out, otherwise the original through Python (tests/deepttr-net.py).
 'use strict';
 const fs = require('fs'), path = require('path');
 const { spawn } = require('child_process');
@@ -14,7 +18,7 @@ const { spec, mulberry } = require('./arena.js');
 
 const root = path.join(__dirname, '..');
 const map = T.register(require(path.join(root, 'maps', 'usa.json')));
-const readMaps = d => BR.board(JSON.parse(fs.readFileSync(path.join(d, 'routes.json'), 'utf8')), JSON.parse(fs.readFileSync(path.join(d, 'tickets.json'), 'utf8')), map);
+const readMaps = d => d === '-' ? BR.boardOf(map) : BR.board(JSON.parse(fs.readFileSync(path.join(d, 'routes.json'), 'utf8')), JSON.parse(fs.readFileSync(path.join(d, 'tickets.json'), 'utf8')), map);
 
 // ---------------------------------------------------------------- helper processes
 function program(cmd, args) {
@@ -34,19 +38,23 @@ function program(cmd, args) {
   return { ask, stop: () => ch.stdin.end() };
 }
 async function network() {
-  if (process.env.DEEPTTR_NET === 'fake') return { stop() {}, logits: async o => { let h = 7; for (const x of o.global) h = Math.imul(h ^ Math.round(x * 1e4), 16777619); const r = mulberry(h >>> 0); return Float32Array.from({ length: 422 }, r); } };
+  if (process.env.DEEPTTR_NET === 'fake') return { stop() {}, logits: async (o, legal) => { let h = 7; for (const x of o.global) h = Math.imul(h ^ Math.round(x * 1e4), 16777619); const r = mulberry(h >>> 0); return Float32Array.from({ length: 422 }, r); } };
+  if (process.env.DEEPTTR_NET === 'shipped') {
+    const d = path.resolve(process.env.DEEPTTR_DIR || path.join(root, 'js/deepttr')), x = await BR.D.open(fs.readFileSync(path.join(d, 'net.wasm')), fs.readFileSync(path.join(d, 'net.bin')));
+    return { stop() {}, logits: async o => x.logits(o), memory: x.memory };
+  }
   const p = program(process.env.PYTHON || 'python3', [path.join(__dirname, 'deepttr-net.py')]);
   await p.ask(null, 3);
-  return { stop: p.stop, logits: async o => { const b = Buffer.from(await p.ask(BR.pack(o), 422 * 4)); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + 1688)); } };
+  return { stop: p.stop, logits: async (o, legal) => { const b = Buffer.from(await p.ask(BR.pack(o, legal), 422 * 4)); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + 1688)); } };
 }
 
 // ---------------------------------------------------------------- one game with the public record kept
 const names = n => Array.from({ length: n }, (_, i) => ({ name: 'P' + i, kind: 'cpu', level: 'hard' }));
 function deal(n, seed) { return T.newGame(map, { seed, seats: names(n) }); }
-function start(st) { const K = BR.tracker(st.players.length, st.firstPlayer); BR.started(K, T.view(st, -1)); st.log.length = 0; return K; }
+function start(st) { BR.D.start(st); st.log.length = 0; return T.clone(st.pub); }
 function advance(B, K, st, a) {
-  const v0 = T.view(st, -1), s2 = T.apply(st, a), v1 = T.view(s2, -1);
-  BR.record(B, K, BR.publicAct(a, v1), v0, v1);
+  const s2 = BR.D.step(st, a);
+  Object.assign(K, T.clone(s2.pub));
   s2.log.length = 0;
   return s2;
 }
@@ -80,7 +88,7 @@ async function mirror(maps, bin, games) {
       const d = BR.differs(mine, its);
       if (!d) C.same++; else { bad.push(`game ${g} (${n} players) step ${steps}: ${d}`); cut = true; break; }
       const legal = BR.legalMoves(B, v, q);
-      if (legal.length === its.legal.reduce((a, b) => a + b, 0)) C.legalSame++;
+      if (legal.length === its.legal.reduce((a, b) => a + b, 0) && legal.every(m => its.legal[m])) C.legalSame++;
       // planted mistakes in the record: the comparison must notice each of them
       if (steps === 30) for (const spoil of [k => { k.blind[q]++; }, k => { k.events[k.events.length - 1][0] ^= 1; }, k => { const r = Object.keys(k.turnOf)[0]; if (r) k.turnOf[r]++; else k.shuffles++; }]) {
         const k2 = JSON.parse(JSON.stringify(K)); spoil(k2); planted++; if (BR.differs(BR.encode(B, k2, v, q), its)) plantedSeen++;
@@ -167,7 +175,7 @@ async function play(maps, rival, n, deals, seed, part, parts, out) {
         let a;
         if (isNet) {
           const legal = BR.legalMoves(B, v, q);
-          a = BR.toAction(B, v, q, legal.length < 2 ? (legal.length ? legal[0] : -1) : BR.firstChoice(await net.logits(BR.encode(B, K, v, q)), legal));
+          a = BR.toAction(B, v, q, legal.length < 2 ? (legal.length ? legal[0] : -1) : BR.firstChoice(await net.logits(BR.encode(B, K, v, q), legal), legal));
         } else a = R.ai.choose(v, q, R.level, rngs[q], ctx[q]);
         const t = time[isNet ? 'net' : 'rival']; t[0] += Number(process.hrtime.bigint() - t0) / 1e6; t[1]++;
         st = advance(B, K, st, a);
@@ -182,22 +190,39 @@ async function play(maps, rival, n, deals, seed, part, parts, out) {
   net.stop();
   fs.writeFileSync(out, JSON.stringify({ rival, tag: R ? R.tag : 'self', n, deals, seed, part, parts, time, rows }));
 }
-// inputs of real decisions (the network against itself at 2, 3 and 4 players), packed one after another
-async function positions(maps, games, out) {
-  const B = readMaps(maps), net = await network(), packs = [];
+async function sheet(games, out) {
+  const B = readMaps('-'), net = await network(), all = [];
   for (let g = 0; g < games; g++) {
-    let st = deal(2 + g % 3, 99000 + g);
+    const n = 2 + g % 4, seed = 99000 + g, moves = []; let st = deal(n, seed);
     const K = start(st);
     while (st.phase !== 'over') {
       const q = seatOf(st), v = T.view(st, q), legal = BR.legalMoves(B, v, q);
-      let m = legal.length ? legal[0] : -1;
-      if (legal.length > 1) { const o = BR.encode(B, K, v, q); packs.push(BR.pack(o)); m = BR.firstChoice(await net.logits(o), legal); }
-      st = advance(B, K, st, BR.toAction(B, v, q, m));
+      const m = legal.length < 2 ? (legal.length ? legal[0] : -1) : BR.firstChoice(await net.logits(BR.encode(B, K, v, q), legal), legal);
+      moves.push(m); st = advance(B, K, st, BR.toAction(B, v, q, m));
     }
+    all.push({ n, seed, moves, total: st.result.rows.map(r => r.total) });
   }
   net.stop();
-  fs.writeFileSync(out, Buffer.concat(packs));
-  console.log('POSITIONS ' + packs.length);
+  fs.writeFileSync(out, '[\n' + all.map(x => JSON.stringify(x)).join(',\n') + '\n]\n');
+  console.log('SHEET ' + games + ' games, ' + all.reduce((a, x) => a + x.moves.length, 0) + ' moves');
+}
+async function same(file) {
+  const B = readMaps('-'), net = await network(), c = { games: 0, asked: 0, same: 0 }, other = [], ms = [];
+  for (const [i, x] of JSON.parse(fs.readFileSync(file, 'utf8')).entries()) {
+    let st = deal(x.n, x.seed); const K = start(st); c.games++;
+    for (const [k, m] of x.moves.entries()) {
+      const q = seatOf(st), v = T.view(st, q), legal = BR.legalMoves(B, v, q);
+      if (legal.length > 1) {
+        const t = performance.now(), l = await net.logits(BR.encode(B, K, v, q), legal), mine = BR.firstChoice(l, legal); ms.push(performance.now() - t); c.asked++;
+        if (mine === m) c.same++; else other.push([i, k, m, mine, +(l[mine] - l[m]).toFixed(3)]);
+      }
+      st = advance(B, K, st, BR.toAction(B, v, q, m));
+    }
+    if (JSON.stringify(st.result.rows.map(r => r.total)) !== JSON.stringify(x.total)) throw new Error('game ' + i + ' ends differently');
+  }
+  net.stop(); ms.sort((a, b) => a - b);
+  console.log(`SAME ${c.same} of ${c.asked} choices (${(100 * c.same / c.asked).toFixed(2)}%) in ${c.games} games; a move ${ms[ms.length >> 1].toFixed(0)} ms${net.memory ? '; program memory ' + (net.memory() / 1e6).toFixed(1) + ' MB' : ''}`);
+  console.log('SAME others [game, move, original, ours, how much ours prefers its own] ' + JSON.stringify(other));
 }
 function sum(label, z, files) {
   const P = files.map(f => JSON.parse(fs.readFileSync(f, 'utf8'))), h = P[0], rows = P.flatMap(p => p.rows);
@@ -217,6 +242,7 @@ const [cmd, ...a] = process.argv.slice(2);
   else if (cmd === 'leak') leak(a[0], +a[1]);
   else if (cmd === 'play') await play(a[0], a[1], +a[2], +a[3], +a[4], +a[5], +a[6], a[7]);
   else if (cmd === 'sum') sum(a[0], +a[1], a.slice(2));
-  else if (cmd === 'positions') await positions(a[0], +a[1], a[2]);
-  else throw new Error('mirror | leak | play | sum | positions');
+  else if (cmd === 'sheet') await sheet(+a[0], a[1]);
+  else if (cmd === 'same') await same(a[0]);
+  else throw new Error('mirror | leak | play | sum | sheet | same');
 })().catch(e => { console.error(e); process.exit(1); });
