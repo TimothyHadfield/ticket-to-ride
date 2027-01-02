@@ -76,8 +76,8 @@
   // which build each computer seat ran (plan, Tracking 1), e.g. "hard@1.22,expert@v1.0/b48/s0/neutral";
   // kept in the game record only (no Stats row shows it). The tag carries the map's own budget (Germany: b16).
   function buildTags(s) {
-    const X = root.TTRExpert;
-    const tags = s.players.filter(p => p.kind === 'cpu' && p.level).map(p => (p.level === 'expert' && X ? X.tag(s.mapId) :p.level + '@' + (root.TTR_VERSION || 'site')));
+    const X = root.TTRExpert, N = root.DeepTTR;
+    const tags = s.players.filter(p => p.kind === 'cpu' && p.level).map(p => (p.level === 'expert' && N && N.fits(s) ? N.TAG : p.level === 'expert' && X ? X.tag(s.mapId) : p.level + '@' + (root.TTR_VERSION || 'site')));
     return tags.length ? tags.join(',') : null;
   }
 

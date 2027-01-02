@@ -1,9 +1,9 @@
 // Runs Expert's net (js/deepttr/, see NOTICE) away from the page. js/deepttr.js sends {id, load, map} once, then
 // {id, view, seat}: what that seat may see, nothing else; the answer is {id, a, ms}: its move.
 // The addresses are put together here so that sw.js does not find them: the net is about 5 MB and must not be fetched
-// for people who never pick this level. FILES = the first letters of the net's checksum (js/deepttr/SHA256SUMS).
+// for people who never pick this level. FILES = made from both checksums (tests/deepttr.test.js says how), so new files get a new address.
 'use strict';
-const FILES = '00000000';
+const FILES = '18dc77cd';
 const q = new URLSearchParams(self.location.search), v = k => '?v=' + (q.get(k) || '');
 self.importScripts('graph.js' + v('graph'), 'engine.js' + v('engine'), 'deepttr.js' + v('deepttr'));
 const at = name => new URL('./deepttr/' + name + '?v=' + FILES, self.location.href).href;

@@ -22,6 +22,10 @@
     T, AI, Expert: window.TTRExpert, timeoutMs: 8000, capMs: 4000,
     worker: () => new Worker('js/expert-worker.js?graph=15&engine=24&ai=24&expert=6&nets=usa,usa-3p,usa-4p,germany'),
   }) : null;
+  // USA with the classic tickets: Expert is DeepTTR's net (js/deepttr.js), fetched only when it is needed. If it can't be
+  // loaded the game waits and says so: nobody else ever plays under its name.
+  const DT = window.DeepTTR || null;
+  const netPlays = p => !!(DT && p && !p.online && p.state.phase !== 'over' && DT.fits(p.state) && p.state.players.some(q => q.kind === 'cpu' && q.level === 'expert'));
   const PNAME = B.PLAYER_NAME;
   const $ = (sel, root) => (root || document).querySelector(sel);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -149,13 +153,15 @@
     if (cb) cb();
   }
   let toastTimer = null;
-  function toast(text, undo) {
+  // label: another button than Undo; that toast stays until it is used or another one comes
+  function toast(text, undo, label) {
     let t = $('.toast');
     if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
-    t.innerHTML = `<span>${esc(text)}</span>` + (undo ? '<button type="button">Undo</button>' : '');
+    t.innerHTML = `<span>${esc(text)}</span>` + (undo ? '<button type="button">' + (label || 'Undo') + '</button>' : '');
+    t.dataset.stay = label ? '1' : '';
     if (undo) t.querySelector('button').onclick = () => { undo(); t.classList.remove('show'); };
     requestAnimationFrame(() => t.classList.add('show'));
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), undo ? 4500 : 2600);
+    clearTimeout(toastTimer); if (!label) toastTimer = setTimeout(() => t.classList.remove('show'), undo ? 4500 : 2600);
   }
   // a move the rules refuse: the message plus a soft error sound
   function refuse(text) { toast(text); FX.play('error'); }
@@ -981,7 +987,8 @@
     },
     // no game on the table (setup, online lobby): just the board, the rest of the table is cleared
     idle() {
-      const v = $('#v-play'), was = v.classList.contains('game');
+      const v = $('#v-play'), was = v.classList.contains('game'), stay = $('.toast[data-stay="1"]');
+      if (stay) stay.classList.remove('show');
       v.classList.remove('game');
       ['.rivals', '.supply', '.mine'].forEach(s => { v.querySelector(s).innerHTML = ''; });
       v.querySelectorAll('.deal > .mytix').forEach(e => e.remove());
@@ -996,6 +1003,8 @@
       const maxOpp = map.players[1] - 1;
       const k = Math.min(Play.setupOpp || 1, maxOpp);
       const levels = Play.setupLevels || ['medium', 'medium', 'medium', 'medium'];
+      const wantsNet = () => !!DT && levels.slice(0, k).includes('expert') && DT.suits(map.id, Play.setupDeck || map.ticketDecks[0].id, k + 1, houseRules());
+      if (wantsNet() && !DT.ready()) DT.load().catch(() => {}); // Start says so if it fails
       panel.innerHTML = `
         <div class="sec">New game</div>
         <div class="row wrap">${window.START.back('All maps')}${mapSelect('map', map.id)}${deckSelect(map, 'deck', Play.setupDeck)}</div>
@@ -1022,13 +1031,34 @@
       const dk = panel.querySelector('[name=deck]'); if (dk) dk.onchange = e => { Play.setupDeck = e.target.value; };
       panel.querySelectorAll('[data-opp]').forEach(b => b.onclick = () => { Play.setupOpp = +b.dataset.opp; Play.renderSetup(panel); });
       panel.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { levels[+b.dataset.lv] = b.dataset.l; Play.setupLevels = levels; Play.renderSetup(panel); });
-      panel.querySelector('#p-start').onclick = () => {
+      const begin = () => {
         const seats = [{ name: 'You', kind: 'human' }].concat(Array.from({ length: k }, (_, i) => ({ name: PNAME[i + 1], kind: 'cpu', level: levels[i] })));
         const state = T.newGame(map, { seed: (Math.random() * 2 ** 31) >>> 0, deckId: Play.setupDeck || map.ticketDecks[0].id, seats, options: houseRules() });
-        S.play = { me: 0, state, id: Date.now(), fresh: true };
+        S.play = { me: 0, state: wantsNet() ? DT.start(state) : state, id: Date.now(), fresh: true };
         Play.gen++; Play.hint = null; Play.sel = null; Play.stationMode = false;
         save(); Play.board.toAuto(); Play.render(); FX.play('shuffle'); Play.pump();
       };
+      panel.querySelector('#p-start').onclick = () => (wantsNet() && !DT.ready() ? Play.loadExpert(begin) : begin());
+    },
+    // Expert's net: the wait before a game, and what is said when it can't be loaded (before or in a game)
+    exWait: null, exDown: false,
+    loadExpert(then) {
+      const my = Play.exWait = {};
+      const sh = openSheet('<h2>Loading Expert</h2><p class="note">About 5 MB, the first time.</p><div class="acts"><button class="btn" data-other>Choose another level</button></div>', () => { if (Play.exWait === my) Play.exWait = null; });
+      sh.querySelector('[data-other]').onclick = () => closeSheet();
+      DT.load().then(() => { if (Play.exWait === my) { closeSheet(true); then(); } }, () => { if (Play.exWait === my) Play.expertFailed(() => Play.loadExpert(then)); });
+    },
+    expertFailed(again) {
+      let go = null;
+      const sh = openSheet('<h2>Expert could not load</h2><p class="note">Check your connection and try again, or play another level.</p><div class="acts"><button class="btn" data-other>Choose another level</button><button class="btn primary" data-again>Try again</button></div>', () => {
+        Play.exDown = false;
+        const inGame = netPlays(S.play);
+        if (inGame && S.tab === 'play') Play.render(); // the ticket choice comes back if it was open
+        if (go) go(); else if (inGame) toast('Expert could not load', again, 'Try again');
+      });
+      Play.exDown = true;
+      sh.querySelector('[data-again]').onclick = () => { go = again; closeSheet(true); };
+      sh.querySelector('[data-other]').onclick = () => { go = () => { if (S.play) Play.confirmNew(); }; closeSheet(true); };
     },
     // sounds and animations for everything that changed between two states (my move, a computer's, an online snapshot)
     fx(prev, next) {
@@ -1055,7 +1085,7 @@
       try {
         const before = s;
         const snap = { state: s, race: (p.race || []).slice(), claims: p.claims ? p.claims.slice() : p.claims };
-        p.state = T.apply(s, a);
+        p.state = DT ? DT.step(s, a) : T.apply(s, a);
         if (Play.undoOwner !== p) { Play.undoStack = []; Play.undoOwner = p; } // a new game (or one adopted from another tab) starts a fresh list
         Play.undoStack.push(snap); if (Play.undoStack.length > 60) Play.undoStack.shift();
         p.moved = true;   // from your first move, leaving counts as a loss
@@ -1213,7 +1243,7 @@
     flashRoute(id) { Play.flash = id; clearTimeout(Play.flashT); Play.flashT = setTimeout(() => { Play.flash = null; if (S.tab === 'play') Play.render(); }, 1400); },
     // computers move one action at a time, with a pause so you can follow
     pump() {
-      const p = S.play; if (!p || p.online || Play.busy) return;
+      const p = S.play; if (!p || p.online || Play.busy || Play.exDown) return;
       if (Play.cards) return; // the maps are showing: the game waits for Continue
       if (document.hidden) return; // a tab in the background waits; the computers carry on when it is shown again
       const s = p.state;
@@ -1225,7 +1255,8 @@
       Play.busy = true;
       const gen = Play.gen;
       const play = (st, a) => {
-        try { S.play.state = T.apply(st, a); } catch (e) { console.error('computer move refused', a, e); S.play.state = T.apply(st, { type: st.drew ? 'draw' : 'pass', seat, from: 'deck' }); }
+        const step = DT ? DT.step : T.apply;
+        try { S.play.state = step(st, a); } catch (e) { console.error('computer move refused', a, e); S.play.state = step(st, { type: st.drew ? 'draw' : 'pass', seat, from: 'deck' }); }
         Play.record();
         if (a.type === 'claim' && S.play.state.owner[a.route] === seat) Play.flashRoute(a.route);
         save();
@@ -1236,6 +1267,20 @@
       setTimeout(() => {
         if (gen !== Play.gen || !S.play) { Play.busy = false; return; } // a new game started meanwhile
         const st = S.play.state, level = st.players[seat].level;
+        if (level === 'expert' && DT && DT.fits(st)) {
+          const stale = () => gen !== Play.gen || !S.play || S.play.state !== st;
+          const slow = setTimeout(() => { if (!stale() && !DT.ready() && S.tab === 'play') toast('Loading Expert…'); }, 1500);
+          DT.choose(st, seat).then(r => {
+            clearTimeout(slow); Play.busy = false;
+            window.__ttrExpert = { by: 'deepttr', ms: r.ms, error: null }; // last Expert move (page checks)
+            if (stale()) Play.pump(); else play(st, r.a);
+          }, e => {
+            clearTimeout(slow); Play.busy = false;
+            window.__ttrExpert = { by: null, error: String((e && e.message) || e) };
+            if (stale()) Play.pump(); else if (S.tab === 'play') Play.expertFailed(() => Play.pump()); // elsewhere: coming back tries again
+          });
+          return;
+        }
         if (level === 'expert' && XC) {
           // think in the worker; the answer counts only if nothing changed meanwhile (Undo, new game, another tab)
           XC.move(st, seat).then(r => {
@@ -1844,6 +1889,7 @@
   showTab(first, false, maps);
   history.replaceState(Object.assign({}, history.state, { tab: first, cards: Play.cards }), '', start && !maps ? location.hash : hashOf(first));
   if (Play.tour && S.play && S.play.tutorial && S.play.state.phase !== 'over') Play.tour.resume(); // carry on after a reload
+  if (netPlays(S.play)) DT.load().catch(() => {}); // the game you left needs it; its turn says so if it fails
   // home-screen app (js/pwa.js, shared _pwa kit): a new deploy reloads by itself only when nothing would be lost
   if (window.PWA) window.PWA.safeToReload = () => {
     const ae = document.activeElement;

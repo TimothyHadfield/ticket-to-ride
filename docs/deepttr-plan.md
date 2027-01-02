@@ -32,6 +32,35 @@ starts the runs a second time. Outside code and weights only on GitHub runners.
 - Expert was not handicapped (laptop, 2027-01-02): called as here and as in `tests/arena.js` it chose the same move on 115 of 115.
 - NOT verified: 5 players against Expert, strength against people, the large net, its look-ahead.
 
+## On the site (branch `expert-level`, 2027-01-02)
+**Decided by the lead:** "Expert" keeps its name and place. On the USA map with the classic tickets and the official rules
+it plays DeepTTR's small net; on other maps, decks and house rules it stays v2.3. 5 players only if a small screen shows
+it isn't weaker. It loads only when needed; a failed load says so and never plays something else under that name.
+
+- **Code:** `js/deepttr.js` (public record, input, page side), `js/deepttr-worker.js`, `js/deepttr/` (built files),
+  `tools/deepttr/` (what they are built from). In `js/app.js`: `wantsNet`, `loadExpert`, `expertFailed`, `pump`.
+- **Where the record lives:** `state.pub`, written at the start of such a game and by every move (`DeepTTR.step`). It is
+  saved with the game, so a reload and Undo keep it. **A game saved before this has none and goes on with v2.3.**
+- **Our own small program instead of onnxruntime:** `tools/deepttr/net.c` runs exactly this one net. That saves a 15 MB
+  file (3.8 MB compressed) and its memory.
+- **Smaller weights:** 8-bit numbers with one scale per row, turned into normal numbers on loading. Parts a move doesn't
+  need (belief, value and other forecasts) are left out.
+- **Where the weights lie in the source repo:** `python/deepttr/weights/deepttr-small.pt`, 30,371,399 bytes, sha256
+  `cf9e5ba8012ef901146601985b2cf77524e1df57e6decdee8986bc3c2886f7cf`, commit `ab7ef0e`. **What its licence covers:** see
+  "Licence" below: the MIT file stands at the top of the repo that holds them, and the package they ship in declares MIT;
+  no sentence names the weights.
+- **Online rooms:** unchanged. Expert is not offered there, and a stand-in for an Expert player is Hard and called Hard:
+  `js/online.js` needs a computer's move at once on the host's page, and this one answers later from a worker.
+- **Not changed, for Tim or the lead:** Expert's rating in My stats stays 1830 though it is stronger on this map. On the
+  other maps the old Expert still lets Hard play a move if its worker breaks, as before.
+
+**Build:** push to `deepttr-build` (`.github/workflows/deepttr-build.yml`), take the artifact, copy and commit.
+**Checks:** push to `deepttr-check`. **Games of the shipped files:** push to `deepttr-run/shipped`.
+
+**Bar for the shipped files (written before their games):** seed 911 against v2.3: 100 deals at 2 players, 40 at 3, 30 at 4,
+24 at 5. At 2, 3 and 4 the wide range (z 2.39) must lie above the fair share and the result at or above 55% / 38% / 29%.
+5 players goes on the site only if the lower end of its wide range is above 20%. Played once, read once.
+
 ## Tim's words (2027-01-02)
 "can you also spend time checking GitHub for free sources of people online that have published their "perfect versions"
 of these AI's and whatnot? These are open source so we can use them." And: "It seems like you're often testing things
