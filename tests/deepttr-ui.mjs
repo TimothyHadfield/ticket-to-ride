@@ -47,7 +47,7 @@ const turn = p => p.evaluate(() => {
   if (A.Play.exDown) return 'sheet';
   const ok = document.querySelector('.sheet [data-ok]');
   const a = TTRAI.choose(TTR.view(s, me), me, 'medium');
-  if (ok) { const set = s.players[me].pending.tickets; document.querySelectorAll('.sheet [data-i]').forEach((b, i) => { if ((b.getAttribute('aria-pressed') === 'true') !== a.keep.includes(set[+b.dataset.i])) b.click(); }); document.querySelector('.sheet [data-ok]').click(); return 'kept'; }
+  if (ok) { for (const t of s.players[me].pending.tickets) { const b = document.querySelector(`.sheet [data-i="${t}"]`); if ((b.getAttribute('aria-pressed') === 'true') !== a.keep.includes(t)) b.click(); } document.querySelector('.sheet [data-ok]').click(); return 'kept'; }
   A.Play.act(a); return 'moved';
 });
 const count = p => p.evaluate(() => window.__asked.filter(x => x.to === 'net').length);

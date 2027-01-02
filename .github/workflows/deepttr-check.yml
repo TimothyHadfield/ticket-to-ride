@@ -11,22 +11,22 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
-      max-parallel: 6
+      max-parallel: 3
       fail-fast: false
       matrix:
         include:
-          - { name: unit, run: 'EXPERT_RUN=1 node --test tests/*.test.js tests/*.test.mjs' }
+          - { name: unit, run: 'EXPERT_RUN=1 node --test tests/*.test.js' }
           - { name: phone, browser: 1, run: 'ONLY=phone node tests/deepttr-ui.mjs shots' }
           - { name: laptop, browser: 1, run: 'ONLY=laptop node tests/deepttr-ui.mjs shots' }
           - { name: time, browser: 1, run: 'node tests/deepttr-time.mjs' }
           - { name: time-slowed, browser: 1, run: 'sudo systemd-run --scope -q -p CPUQuota=25% --uid=$(id -u) --setenv=HOME=$HOME --setenv=PATH=$PATH node tests/deepttr-time.mjs' }
-          - { name: others, browser: 1, run: 'node tests/back-ui.mjs shots && node tools/pwa-check.mjs --shots shots' }
+          - { name: others, browser: 1, run: 'node tests/back-ui.mjs shots && node tools/pwa-check.mjs --shots shots && node --test tests/quit.test.mjs' }
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with: { node-version: 24 }   # tests/expert-net.test.js needs Float16Array
       - if: matrix.browser
         name: Browsers
         run: |
