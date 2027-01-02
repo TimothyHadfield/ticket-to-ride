@@ -32,7 +32,8 @@ def main():
     net, _ = load(SMALL)
     model = Moves(net).eval()
     picks, first = [], None
-    with torch.inference_mode():
+    model.requires_grad_(False)
+    with torch.no_grad():
         for at in range(0, len(data), FRAME):
             parts, k = [], at
             for i, shape in enumerate(SHAPES):
