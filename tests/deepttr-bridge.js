@@ -231,7 +231,7 @@ function encode(B, K, v, seat, peek) {
   g[37] = me.pending ? me.pending.min / 2 : 0;
   g[38] = (opening ? 0 : v.turnNo - 1) / 100;
   g[39 + n - 2] = 1;
-  g[43] = v.ticketDeck / 30;
+  g[43] = (opening ? 30 - 3 * n : v.ticketDeck) / 30; // in the opening: as dealt, returned tickets not yet told
   g[44] = K.shuffles / 5;
   g[45] = opening ? 1 : 0;
   g[46] = 1; g[47] = 1; g[49] = 1; // the official rules
