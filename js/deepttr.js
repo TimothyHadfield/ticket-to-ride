@@ -14,7 +14,9 @@
   const T = isNode ? require('./engine.js') : root.TTR, G = isNode ? require('./graph.js') : root.TTRGraph;
   const TAG = 'deepttr@ab7ef0e/8bit';
   const PLAYERS = [2, 3, 4, 5];
-  const MOVE_MS = 20000; // no answer after this long = broken (a move takes well under a second)
+  // No answer after this long = broken (a move takes well under a second); loading: no new piece of the files for this
+  // long. Only time with the page on screen counts: a phone stops hidden pages.
+  const MOVE_MS = 20000, LOAD_MS = 30000;
   const WORKER = 'js/deepttr-worker.js?graph=15&engine=24&deepttr=1';
 
   const COL = ['black', 'blue', 'green', 'orange', 'pink', 'red', 'white', 'yellow', 'loco'];
@@ -257,19 +259,21 @@
 
   // ---------------------------------------------------------------- the page's side of the worker
   /** makeWorker() makes the worker (tests hand in a pretend one). */
-  function create(makeWorker) {
+  function create(makeWorker, { hidden = () => typeof document !== 'undefined' && document.hidden, tick = 1000, moveMs = MOVE_MS, loadMs = LOAD_MS } = {}) {
     let w = null, loading = null, ready = false, seq = 0;
     const waiting = new Map();
     function fail(err) { // everything waiting fails; the next load() starts afresh
       const all = [...waiting.values()];
       if (w) w.terminate();
       w = null; loading = null; ready = false; waiting.clear();
-      all.forEach(x => { clearTimeout(x.timer); x.rej(err); });
+      all.forEach(x => { clearInterval(x.timer); x.rej(err); });
     }
     function ask(msg, ms) {
       return new Promise((res, rej) => {
         const id = ++seq;
-        waiting.set(id, { res, rej, timer: ms ? setTimeout(() => fail(new Error('deepttr: no answer')), ms) : 0 });
+        const x = { res, rej, ms, left: ms };
+        x.timer = setInterval(() => { if (!hidden() && (x.left -= tick) <= 0) fail(new Error('deepttr: no answer')); }, tick);
+        waiting.set(id, x);
         w.postMessage(Object.assign({ id }, msg));
       });
     }
@@ -281,17 +285,18 @@
         w.onmessage = e => {
           const d = e.data || {}, x = waiting.get(d.id);
           if (d.error) return fail(new Error(d.error));
-          if (x) { waiting.delete(d.id); clearTimeout(x.timer); x.res(d); }
+          if (x && d.more) { x.left = x.ms; return; } // a piece of the files came in
+          if (x) { waiting.delete(d.id); clearInterval(x.timer); x.res(d); }
         };
         w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); fail(new Error('deepttr: ' + (e && e.message || 'worker'))); };
-        loading = ask({ load: true, map }).then(d => { ready = true; return d; });
+        loading = ask({ load: true, map }, loadMs).then(d => { ready = true; return d; });
       } catch (e) { w = null; return Promise.reject(e); }
       return loading;
     }
     function choose(st, seat) {
       if (!fits(st)) return Promise.reject(new Error('deepttr: not its kind of game'));
       const view = T.view(st, seat);
-      return load().then(() => ask({ view, seat }, MOVE_MS)).then(d => {
+      return load().then(() => ask({ view, seat }, moveMs)).then(d => {
         try { T.apply(st, d.a); if (d.a.seat !== seat) throw new Error('seat'); } catch (e) { const err = new Error('deepttr: its move is not legal here'); fail(err); throw err; }
         return { a: d.a, ms: d.ms };
       });

@@ -9,17 +9,21 @@ self.importScripts('graph.js' + v('graph'), 'engine.js' + v('engine'), 'deepttr.
 const at = name => new URL('./deepttr/' + name + '?v=' + FILES, self.location.href).href;
 const program = at('net' + '.wasm'), weights = at('net' + '.bin');
 let net = null;
-async function get(url) {
+async function get(url, more) { // more(): another piece came in, so a slow line isn't taken for a dead one
   const r = await fetch(url);
   if (!r.ok) throw new Error('deepttr: file ' + r.status);
-  return r.arrayBuffer();
+  if (!r.body || !r.body.getReader) return r.arrayBuffer();
+  const reader = r.body.getReader(), parts = [];
+  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); more(); }
+  return new Blob(parts).arrayBuffer();
 }
 self.onmessage = async e => {
   const d = e.data || {};
   try {
     if (d.load) {
       self.TTR.register(d.map);
-      if (!net) { const [a, b] = await Promise.all([get(program), get(weights)]); net = await self.DeepTTR.open(a, b); }
+      const more = () => self.postMessage({ id: d.id, more: true });
+      if (!net) { const [a, b] = await Promise.all([get(program, more), get(weights, more)]); net = await self.DeepTTR.open(a, b); }
       self.postMessage({ id: d.id, files: [self.location.href, program, weights], memory: net.memory() });
       return;
     }

@@ -1,9 +1,11 @@
 /* Expert on the USA map in a real page, iPhone size in Safari's engine and laptop size in Chrome:
-     node tests/deepttr-ui.mjs [shots folder]        (ONLY=phone or ONLY=laptop; SITE_ROOT=<folder> tests another copy)
+     node tests/deepttr-ui.mjs [shots folder]        (ONLY=phone or ONLY=laptop; PART=exits stops after 2b; SITE_ROOT=<folder> tests another copy)
    1. nothing of the net is fetched until Expert is picked on a setup it plays, not even by the offline worker
    2. a failed load says so, starts no game, and "another level" and "Try again" work; while loading the page says so
    3. a game: every Expert move is the net's, its worker is told one seat's view and nothing else
    4. the net in the page picks what it picked when it was built (tests/deepttr-games.json)
+   2b. leaving a game it couldn't play on is never a loss, whichever way out, challenge games too; a download that stops
+       in the middle is said as well
    5. it also plays after a reload without internet; when it fails in a game nobody plays for it
    6. Europe, USA 1910 and a game saved before all this: Expert is the one it was, and nothing is fetched */
 import { createRequire } from 'node:module';
@@ -18,13 +20,14 @@ const ROOT = process.env.SITE_ROOT || join(dirname(fileURLToPath(import.meta.url
 if (shots) mkdirSync(shots, { recursive: true });
 const read = f => JSON.parse(readFileSync(join(ROOT, f), 'utf8')), games = read('tests/deepttr-games.json').slice(0, 4), known = read('tests/deepttr-run.json').others;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };
-let down = false, broken = false, late = 0, got = [];
+let down = false, broken = false, stall = false, late = 0, got = [];
 const net = p => /\/deepttr\/net\./.test(p), files = () => got.filter(net);
 const server = createServer(async (q, r) => {
   if (down) return q.socket.destroy();
   let p = decodeURIComponent(q.url.split('?')[0]).replace(/^\/game/, ''); if (p.endsWith('/')) p += 'index.html';
   got.push(p);
   if (broken && net(p)) { r.writeHead(500); return r.end(); }
+  if (stall && /net\.bin/.test(p)) { r.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': 5244353 }); return r.write(Buffer.alloc(200000)); } // and then nothing
   if (late && net(p)) await new Promise(f => setTimeout(f, late));
   try { const d = await readFile(join(ROOT, p)); r.writeHead(200, { 'Content-Type': TYPES[extname(p)] || 'application/octet-stream', 'Cache-Control': 'max-age=600' }); r.end(d); } catch (e) { r.writeHead(404); r.end(); }
 });
@@ -32,7 +35,7 @@ await new Promise(r => server.listen(0, '127.0.0.1', r));
 const URL_ = `http://localhost:${server.address().port}/game/`;
 let bad = 0;
 const ok = (n, good, info) => { if (!good) bad++; console.log((good ? 'ok   ' : 'FAIL ') + n + (info === undefined ? '' : '  ' + JSON.stringify(info))); };
-setTimeout(() => { console.log('FAIL out of time'); process.exit(3); }, 600000).unref();
+setTimeout(() => { console.log('FAIL out of time'); process.exit(3); }, 1500000).unref();
 
 // every message to a worker, and which worker
 const spy = () => {
@@ -70,6 +73,12 @@ for (const [name, engine, width, height] of [['phone', 'webkit', 393, 659], ['la
   await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(3000);
   ok(`${name}: nothing of the net is fetched before Expert is picked`, !files().length, files());
 
+  // the strength line: the net's own number, and the old Expert's with a deck the net doesn't play
+  const line = () => p.textContent('#p-strength'), one = await line();
+  await p.selectOption('[name=deck]', '1910'); await p.waitForTimeout(300); const two = await line();
+  await p.selectOption('[name=deck]', 'classic'); await p.waitForTimeout(300);
+  ok(`${name}: Expert beats Hard 94%, with the 1910 tickets 87%`, /Expert beats Hard 94%/.test(one) && /Expert beats Hard 87%/.test(two) && /Expert beats Hard 94%/.test(await line()), [one, two]);
+
   // 2. it can't load
   broken = true;
   await p.click('[data-lv="0"][data-l="expert"]'); await p.waitForTimeout(500);
@@ -79,10 +88,54 @@ for (const [name, engine, width, height] of [['phone', 'webkit', 393, 659], ['la
   await p.click('.sheet [data-other]'); await p.waitForTimeout(400);
   ok(`${name}: "another level" goes back to the levels`, await p.isVisible('[data-l="hard"]') && !(await p.$('.sheet.show')));
   await p.click('#p-start'); await p.waitForSelector('.sheet [data-again]');
-  broken = false; late = 1500; await p.click('.sheet [data-again]'); await p.waitForTimeout(400); await shot('loading');
-  ok(`${name}: while it loads, the page says so and no game starts`, await title() === 'Loading Expert' && await turnNo(p) === -1);
+  broken = false; late = 4000; await p.click('.sheet [data-again]'); await p.waitForTimeout(400);
+  ok(`${name}: while it loads, the page says so and no game starts`, await title() === 'Loading Expert' && await turnNo(p) === -1); await shot('loading');
   await p.waitForFunction(() => TTRApp.S.play, null, { timeout: 60000 }); late = 0;
   ok(`${name}: fetched once it was picked`, files().length > 0, [...new Set(files())]);
+
+  // 2b. ways out of a game it can't play on
+  const stats = () => p.evaluate(() => { const s = Profile.stats(); return s.games + ' games, ' + s.losses + ' lost'; });
+  const drop = () => p.evaluate(async () => { for (const k of await caches.keys()) { const x = await caches.open(k); for (const r of await x.keys()) if (/deepttr\/net\./.test(r.url)) await x.delete(r); } });
+  const newGame = async challenge => {
+    broken = stall = false; await p.evaluate(c => { window.onbeforeunload = null; Profile.setChallenge(c); TTRApp.Play.gen++; TTRApp.S.play = null; TTRApp.save(); }, challenge);
+    await p.goto(URL_ + '#home'); await p.reload(); await setup('usa');
+    await p.click('[data-lv="0"][data-l="expert"]'); await p.click('#p-start'); await p.waitForFunction(() => TTRApp.S.play, null, { timeout: 60000 });
+    await p.waitForTimeout(300); if (!(await play(p, 2, 60000))) throw new Error('no game');
+    await p.waitForFunction(() => { const s = TTRApp.S.play.state; return s.phase !== 'setup' && s.turn === 0 && !TTRApp.Play.busy; });
+  };
+  const until = async (f, ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (await f()) return true; await turn(p); await p.waitForTimeout(60); } return false; };
+  const failed = async () => !!(await p.$('.sheet [data-again]'));
+  const fail = async () => { await drop(); await p.evaluate(() => { window.onbeforeunload = null; }); broken = true; await p.reload(); await ready(); if (!(await until(failed, 30000))) throw new Error('no failure'); };
+  const leave = async how => { // the box that asks: what it says, then yes
+    await p.waitForFunction(() => /Leave this game/.test((document.querySelector('.sheet.show h2') || {}).textContent || '') || document.querySelector('.pf-ask'), null, { timeout: 4000 }).catch(() => {});
+    const said = await p.evaluate(() => (document.querySelector('.pf-ask') || document.querySelector('.sheet.show') || document.body).innerText), plain = await title() === 'Leave this game?';
+    if (plain) await p.click('.sheet [data-ok]'); await p.waitForTimeout(500);
+    ok(`${name}: ${how}: not counted, and it doesn't say so`, plain && !/count(s|ed) as a loss/.test(said) && !(await p.evaluate(() => TTRApp.S.play)) && await stats() === '0 games, 0 lost', await stats());
+  };
+  for (const challenge of [false, true]) {
+    const kind = challenge ? 'challenge game' : 'game';
+    await newGame(challenge); await fail(); await p.click('.sheet [data-other]'); await leave(kind + ', "Choose another level"');
+    await newGame(challenge); await fail(); broken = true; await p.mouse.click(5, 5); await p.waitForTimeout(400); await p.reload(); await ready();
+    await p.evaluate(() => { TTRApp.Play.confirmNew(); }); await leave(kind + ', message closed, reloaded, then New game');
+  }
+  // Expert comes back while the box that asks is open: what it said holds
+  await newGame(false); await fail(); broken = false; await p.click('.sheet [data-other]'); await p.waitForTimeout(400);
+  await p.evaluate(() => TTRApp.Play.pump()); await p.waitForFunction(() => !TTRApp.S.play.netDown && !TTRApp.Play.busy, null, { timeout: 30000 });
+  await leave('game, Expert plays again while the box is open');
+  await newGame(true); await fail(); await p.evaluate(() => { TTRApp.Play.startDaily(); }); await p.waitForFunction(() => TTRApp.S.play && TTRApp.S.play.daily, null, { timeout: 8000 }).catch(() => {});
+  ok(`${name}: challenge game, today's Daily instead: not counted`, await p.evaluate(() => !!TTRApp.S.play.daily) && await stats() === '0 games, 0 lost', await stats());
+  // a download that stops in the middle: may be left at once, and is said after half a minute
+  if (name === 'phone') {
+    await newGame(false); await drop(); await p.evaluate(() => { window.onbeforeunload = null; }); stall = true; await p.reload(); await ready();
+    await until(() => p.evaluate(() => TTRApp.S.play.state.turn === 1), 20000); await p.waitForTimeout(2600);
+    ok(`${name}: while the download hangs, leaving isn't a loss either`, await p.evaluate(() => TTRApp.Play.netDown && TTRApp.Play.netDown()) === true);
+    ok(`${name}: a download that stops in the middle is said`, await p.waitForSelector('.sheet [data-again]', { timeout: 45000 }).then(() => true, () => false));
+    stall = false; await p.click('.sheet [data-again]', { timeout: 2000 }).catch(() => {});
+    ok(`${name}: once it plays again, leaving counts as before`, await play(p, 1, 30000) && await p.waitForFunction(() => !TTRApp.S.play.netDown && !TTRApp.Play.busy, null, { timeout: 10000 }).then(() => true, () => false)
+      && await p.evaluate(async () => { TTRApp.Play.confirmNew(); await new Promise(f => setTimeout(f, 400)); const t = document.querySelector('.sheet.show'); const said = t.innerText; t.querySelector('[data-x]').click(); return /counts as a loss/.test(said); }));
+  }
+  if (process.env.PART === 'exits') { await b.close(); continue; }
+  await newGame(false); await p.evaluate(() => { window.__asked = []; });
 
   // 3. a game
   ok(`${name}: fourteen Expert moves in a game`, await play(p, 14, 90000)); await p.waitForTimeout(600); await shot('game');

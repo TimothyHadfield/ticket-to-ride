@@ -749,7 +749,7 @@
       P.begin({ key: p.id || 'saved', mode: 'computer', level: lv.reduce((a, b) => (LEVELS.indexOf(b) > LEVELS.indexOf(a) ? b : a)), players: lv.length + 1, seat: R.seatOf(p.state, p.me), variant: R.variant(p.state), opp: lv, daily: !!p.daily, challenge: p.fresh ? undefined : false });
     },
     // leaving a challenge game says what it costs first
-    async mayLeave() { const P = Play.pf(), o = P && P.openGame('g'); return !(o && o.c) || P.confirmQuit('g'); },
+    async mayLeave() { if (Play.netDown()) return true; const P = Play.pf(), o = P && P.openGame('g'); return !(o && o.c) || P.confirmQuit('g'); },
     render() {
       if (Play.cards) {
         if (!Play.net) return Play.renderCards();
@@ -978,9 +978,9 @@
     },
     // then: what follows a yes (otherwise the setup)
     confirmNew(then) {
-      const P = Play.pf(), o = P && P.openGame('g'), yes = () => { closeSheet(true); Play.abandonGame(); Play.gen++; S.play = null; save(); Play.render(); if (then) then(); };
-      if (o && o.c) return P.confirmQuit('g').then(y => { if (y) yes(); });
-      const p = S.play, counts = !!(window.Profile && p && !p.online && !p.recorded && !p.tutorial && (p.moved || p.daily));
+      const down = Play.netDown(), P = Play.pf(), o = P && P.openGame('g'), yes = () => { closeSheet(true); Play.abandonGame(down); Play.gen++; S.play = null; save(); Play.render(); if (then) then(); };
+      if (o && o.c && !down) return P.confirmQuit('g').then(y => { if (y) yes(); });
+      const p = S.play, counts = !!(window.Profile && p && !down && !p.online && !p.recorded && !p.tutorial && (p.moved || p.daily));
       const sh = openSheet(`<h2>Leave this game?</h2><p class="note">It can't be resumed${counts ? ' and counts as a loss' : ''}.</p><div class="acts"><button class="btn" data-x>Keep playing</button><button class="btn primary" data-ok>New game</button></div>`);
       sh.querySelector('[data-x]').onclick = () => closeSheet();
       sh.querySelector('[data-ok]').onclick = yes;
@@ -1026,9 +1026,10 @@
           COACH.offer({ id: 'ttr-first', title: 'New to Ticket to Ride?', text: 'Play a guided first game against one easy computer.', yes: 'Teach me', no: 'No thanks', onYes: () => Play.startTutorial(), place: 'auto', avoid: ['#p-start'] });
         }
       }
-      Strength.note($('#p-strength'), map.id, true);
+      const strength = () => Strength.note($('#p-strength'), map.id, true, !(DT && DT.suits(map.id, Play.setupDeck || map.ticketDecks[0].id, 2, houseRules())));
+      strength();
       panel.querySelector('[name=map]').onchange = async e => { panel.querySelectorAll('button').forEach(b => { b.disabled = true; }); Play.setupMap = e.target.value; Play.setupDeck = null; await Play.show(); };
-      const dk = panel.querySelector('[name=deck]'); if (dk) dk.onchange = e => { Play.setupDeck = e.target.value; };
+      const dk = panel.querySelector('[name=deck]'); if (dk) dk.onchange = e => { Play.setupDeck = e.target.value; strength(); };
       panel.querySelectorAll('[data-opp]').forEach(b => b.onclick = () => { Play.setupOpp = +b.dataset.opp; Play.renderSetup(panel); });
       panel.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { levels[+b.dataset.lv] = b.dataset.l; Play.setupLevels = levels; Play.renderSetup(panel); });
       const begin = () => {
@@ -1042,6 +1043,9 @@
     },
     // Expert's net: the wait before a game, and what is said when it can't be loaded (before or in a game)
     exWait: null, exDown: false,
+    // p.netDown, saved with the game: Expert was needed and could not play. Until its next move, leaving is nobody's loss.
+    netDown() { const p = S.play; return !!(p && !p.online && p.netDown && p.state.phase !== 'over'); },
+    markDown(p) { if (p && !p.netDown) { p.netDown = true; save(); } },
     loadExpert(then) {
       const my = Play.exWait = {};
       const sh = openSheet('<h2>Loading Expert</h2><p class="note">About 5 MB, the first time.</p><div class="acts"><button class="btn" data-other>Choose another level</button></div>', () => { if (Play.exWait === my) Play.exWait = null; });
@@ -1168,9 +1172,11 @@
     // leaving an unfinished game against the computers (New game, another Daily, the guided game, Clear) counts it
     // as lost, so a bad game can't be dropped (and a Daily can't be retried). Not the guided game, not online, and
     // not a game you haven't made a move in yet (a Daily counts from the start, as before).
-    abandonGame() {
+    // free: the box that asked said nothing of a loss
+    abandonGame(free) {
       const p = S.play;
       if (!window.Profile || !p || p.online || p.recorded || p.tutorial || p.state.phase === 'over') return;
+      if (free || Play.netDown()) { p.recorded = true; save(); Profile.cancel('g'); return; } // Expert couldn't play: noted as left, never a loss
       if (!p.moved && !p.daily) { Profile.abandon(); return; }
       p.recorded = true;
       const s = p.state, helped = !!(p.helped || p.study);
@@ -1269,15 +1275,22 @@
         const st = S.play.state, level = st.players[seat].level;
         if (level === 'expert' && DT && DT.fits(st)) {
           const stale = () => gen !== Play.gen || !S.play || S.play.state !== st;
-          const slow = setTimeout(() => { if (!stale() && !DT.ready() && S.tab === 'play') toast('Loading Expert…'); }, 1500);
+          const slow = setTimeout(() => {
+            if (stale() || DT.ready() || document.hidden) return;
+            Play.markDown(S.play); // you may leave while it is loading, too
+            if (S.tab === 'play') toast('Loading Expert…');
+          }, 1500);
           DT.choose(st, seat).then(r => {
             clearTimeout(slow); Play.busy = false;
             window.__ttrExpert = { by: 'deepttr', ms: r.ms, error: null }; // last Expert move (page checks)
-            if (stale()) Play.pump(); else play(st, r.a);
+            if (stale()) return Play.pump();
+            delete S.play.netDown; play(st, r.a);
           }, e => {
             clearTimeout(slow); Play.busy = false;
             window.__ttrExpert = { by: null, error: String((e && e.message) || e) };
-            if (stale()) Play.pump(); else if (S.tab === 'play') Play.expertFailed(() => Play.pump()); // elsewhere: coming back tries again
+            if (stale()) return Play.pump();
+            Play.markDown(S.play);
+            if (S.tab === 'play') Play.expertFailed(() => Play.pump()); // elsewhere: coming back tries again
           });
           return;
         }
@@ -1462,6 +1475,7 @@
       if (snap.pub && snap.mySeat >= 0) {
         const v = window.TTROnlineGame.merge(snap.pub, snap.mine, snap.mySeat);
         const prev = S.play && S.play.online ? S.play : null;
+        if (Play.netDown()) Play.abandonGame(); // a room opened over a game that Expert couldn't play on
         S.play = { me: snap.mySeat, state: Play.asState(v), view: v, online: true, race: prev ? prev.race : [], shownScores: prev ? prev.shownScores : false };
         Play.record();
         if (prev) for (const id in v.owner) if (prev.state.owner[id] == null && v.owner[id] !== snap.mySeat) Play.flashRoute(id);
@@ -1757,13 +1771,14 @@
       if (Strength.data !== undefined) return Promise.resolve(Strength.data);
       return fetch('data/strength.json?v=' + VERSION).then(r => r.ok ? r.json() : null).catch(() => null).then(d => (Strength.data = d));
     },
-    // head-to-head (2-player) results; compact = one line for the Play setup
-    async note(el, mapId, compact) {
+    // head-to-head (2-player) results; compact = one line for the Play setup; other: a deck or house rules its net doesn't play
+    async note(el, mapId, compact, other) {
       if (!el) return;
       const d = await Strength.load();
       const m = d && d.maps && d.maps[mapId];
       if (!m) { el.innerHTML = ''; return; }
       const rows = Object.entries(m).filter(([k, r]) => r.players === 2 && k.split('-').length === 2).map(([k, r]) => {
+        if (other && r.otherDecks) r = r.otherDecks;
         const [x, y] = k.split('-'), strong = (r.winPct[x] || 0) >= (r.winPct[y] || 0) ? x : y, weak = strong === x ? y : x;
         return { strong, weak, pct: Math.round(r.winPct[strong]), games: r.games };
       });
@@ -1889,7 +1904,7 @@
   showTab(first, false, maps);
   history.replaceState(Object.assign({}, history.state, { tab: first, cards: Play.cards }), '', start && !maps ? location.hash : hashOf(first));
   if (Play.tour && S.play && S.play.tutorial && S.play.state.phase !== 'over') Play.tour.resume(); // carry on after a reload
-  if (netPlays(S.play)) DT.load().catch(() => {}); // the game you left needs it; its turn says so if it fails
+  if (netPlays(S.play)) { const p = S.play; DT.load().catch(() => { if (S.play === p) Play.markDown(p); }); } // the game you left needs it; its turn says so if it fails
   // home-screen app (js/pwa.js, shared _pwa kit): a new deploy reloads by itself only when nothing would be lost
   if (window.PWA) window.PWA.safeToReload = () => {
     const ae = document.activeElement;

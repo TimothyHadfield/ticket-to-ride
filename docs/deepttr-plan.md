@@ -7,10 +7,9 @@ Everything about the build is under "On the site".
 
 1. The auditor reads the branch; the lead merges (app.js ?v=41, style.css ?v=30, data-version 44; `VERSION` stays 1.27).
 2. After it is live: one game on Tim's iPhone. A real iPhone could not be tested here.
-3. For Tim or the lead: Expert's rating in My stats (1830) and the setup's line "Expert beats Hard 87%" are the old
-   Expert's numbers; on this map it is now stronger.
+3. The auditor's changes to 76a00ea are in: no false loss, a limit on loading, strength line and rating measured anew.
 
-Don't push to `deepttr-run/shipped` again: its games are played and read. Outside code runs only on GitHub runners
+Don't push to `deepttr-run/hard` again: its games are played and read. Outside code runs only on GitHub runners
 (`deepttr-build`) and in page tests.
 
 ## Results (measured 2027-01-02)
@@ -50,11 +49,10 @@ it isn't weaker. It loads only when needed; a failed load says so and never play
   no sentence names the weights.
 - **Online rooms:** unchanged. Expert is not offered there, and a stand-in for an Expert player is Hard and called Hard:
   `js/online.js` needs a computer's move at once on the host's page, and this one answers later from a worker.
-- **Not changed, for Tim or the lead:** Expert's rating in My stats stays 1830 though it is stronger on this map. On the
-  other maps the old Expert still lets Hard play a move if its worker breaks, as before.
+- **Not changed:** on the other maps the old Expert still lets Hard play a move if its worker breaks, as before.
 
 **Build:** push to `deepttr-build` (`.github/workflows/deepttr-build.yml`), take the artifact, copy and commit.
-**Checks:** push to `deepttr-check`. **Games of the shipped files:** push to `deepttr-run/shipped`.
+**Checks:** push to `deepttr-check`. **Games against Hard:** `deepttr-run/hard`.
 
 **Bar for the shipped files (written before their games):** seed 911 against v2.3: 100 deals at 2 players, 40 at 3, 30 at 4,
 24 at 5. At 2, 3 and 4 the wide range (z 2.39) must lie above the fair share and the result at or above 55% / 38% / 29%.
@@ -74,6 +72,15 @@ At 5 players v2.3 has no trained net and plays its older search, as on the site.
 v2.3's 86.8% and its rating were measured against), 2 players, 200 deals, both seats, 400 games, seed 912. Played once, read
 once, whatever it gives. The setup's line "Expert beats Hard" on the USA map becomes its percentage, and Expert's rating
 becomes Hard's 1550 + 400 x log10(p / (1 - p)), rounded to ten, as it was done for v2.3.
+
+**Result (run 53300430916, 2027-01-02): 94.3% (377 of 400; 95% range 91.9 to 96.6), 139.4 points to 90.2.** So the line says
+94% and the rating is 1550 + 486 = **2040** (was 1830). With another USA deck or house rules the line still shows v2.3's 87%
+(`otherDecks` in `data/strength.json`). The kit has one rating a level, so 2040 also counts on the other maps, where
+Expert is still v2.3.
+
+**Leaving a game Expert can't play on:** `S.play.netDown` is saved when its move fails or its files take over 1.5 s, and
+cleared by its next move. While it is set, every way out uses `Profile.cancel('g')` and nothing speaks of a loss. Loading
+fails after 30 s without a new piece of the files, a move after 20 s; only time with the page on screen counts.
 
 **Same moves (run 53290432597, GitHub, the original through Python against the shipped files):** 7,948 of 8,012 choices
 (99.2%) in 40 games, and 2,376 of 2,392 in the 12 games kept in `tests/deepttr-games.json`. Where they differ, the two

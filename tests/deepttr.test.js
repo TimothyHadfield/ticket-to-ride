@@ -86,6 +86,21 @@ test('a failed load is an error, and the next try starts afresh', async () => {
   assert.equal(p.log.filter(m => m === 'made').length, 2);
   await assert.rejects(D.create(() => { throw new Error('no workers here'); }).load(), /no workers/);
 });
+const soon = (p, ms) => Promise.race([p.then(() => 'done', e => e.message), new Promise(r => setTimeout(() => r('waiting'), ms))]);
+test('a download that stops is an error; a slow one that goes on is not', async () => {
+  assert.match(await soon(D.create(pretend(() => null).make, { tick: 10, loadMs: 60, hidden: () => false }).load(), 1500), /no answer/);
+  // 40 pieces, 15 ms apart: far longer than the limit, never silent for that long
+  const make = () => { const w = { terminate() {}, postMessage(m) { let n = 0; const t = setInterval(() => { if (++n < 40) return w.onmessage({ data: { id: m.id, more: true } }); clearInterval(t); w.onmessage({ data: { id: m.id, files: [] } }); }, 15); } }; return w; };
+  assert.equal(await soon(D.create(make, { tick: 10, loadMs: 150, hidden: () => false }).load(), 5000), 'done');
+});
+test('time with the page hidden does not count, for a move or for loading', async () => {
+  const s = played(2, 12, 30), q = toMove(s); let hidden = true;
+  const o = { tick: 10, moveMs: 60, loadMs: 60, hidden: () => hidden };
+  const move = D.create(pretend(m => (m.load ? {} : null)).make, o).choose(s, q), load = D.create(pretend(() => null).make, o).load();
+  assert.deepEqual(await Promise.all([soon(move, 400), soon(load, 400)]), ['waiting', 'waiting']);
+  hidden = false;
+  for (const x of await Promise.all([soon(move, 1500), soon(load, 1500)])) assert.match(x, /no answer/);
+});
 test('the game log names who played', () => {
   global.window = undefined; const P = require('../js/profile-ttr.js'), X = require('../js/expert.js');
   globalThis.DeepTTR = D; globalThis.TTRExpert = X;

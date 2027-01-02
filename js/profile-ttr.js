@@ -6,7 +6,8 @@
   // 2026-10-27): Medium beats Easy 75% (+191), Hard beats Medium 69% (+139). Easy anchored at 1200, rounded.
   // Expert (2026-12-15): from its gate vs frozen Hard, USA 2p (docs/expert-computer-plan.md, Phase 1 results):
   // at the shipped budget (b48) Expert beats Hard 83.1% over 4,000 games (+277), rounded. (b16 was 74.1%, +183.)
-  const EXPERT_RATING = 1550 + 280;
+  // 2027-01-02: USA's Expert is DeepTTR's net; it beats the same Hard 94.3% over 400 games (+486), rounded.
+  const EXPERT_RATING = 1550 + 490;
   const LEVELS = [
     { id: 'easy', name: 'Easy', rating: 1200 },
     { id: 'medium', name: 'Medium', rating: 1400 },

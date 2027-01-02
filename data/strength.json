@@ -75,19 +75,35 @@
       },
       "hard-expert": {
         "players": 2,
-        "games": 4000,
+        "games": 400,
         "winPct": {
-          "hard": 13.2,
-          "expert": 86.8
+          "hard": 5.7,
+          "expert": 94.3
         },
         "avgScore": {
-          "hard": 92.9,
-          "expert": 129.5
+          "hard": 90.2,
+          "expert": 139.4
         },
-        "build": "expert@v2.0/b48/s0/neutral",
-        "seed": 3201,
-        "date": "2026-12-15",
-        "source": "docs/strength/2026-12-15-v2-gate-*.json"
+        "build": "deepttr@ab7ef0e/8bit",
+        "seed": 912,
+        "date": "2027-01-02",
+        "source": "docs/deepttr-plan.md, Against Hard",
+        "otherDecks": {
+          "players": 2,
+          "games": 4000,
+          "winPct": {
+            "hard": 13.2,
+            "expert": 86.8
+          },
+          "avgScore": {
+            "hard": 92.9,
+            "expert": 129.5
+          },
+          "build": "expert@v2.0/b48/s0/neutral",
+          "seed": 3201,
+          "date": "2026-12-15",
+          "source": "docs/strength/2026-12-15-v2-gate-*.json"
+        }
       }
     },
     "europe": {
