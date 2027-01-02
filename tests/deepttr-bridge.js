@@ -72,7 +72,7 @@ function publicAct(a, v1) {
   if (a.type === 'keepTickets') return { type: 'keep', seat: a.seat, k: a.keep.length };
   if (a.type === 'draw') return { type: 'draw', seat: a.seat, from: a.from };
   if (a.type === 'drawTickets') return { type: 'tickets', seat: a.seat, k: v1.players[a.seat].pending.count };
-  if (a.type === 'claim') return { type: 'claim', seat: a.seat, route: a.route, pay: { color: a.pay.color, n: a.pay.n, locos: a.pay.locos } };
+  if (a.type === 'claim') return { type: 'claim', seat: a.seat, route: a.route, pay: { color: a.pay.color, n: a.pay.n, locos: a.pay.locos }, paidAs: a.paidAs };
   if (a.type === 'pass') return { type: 'pass', seat: a.seat };
   throw new Error('no such move on this map: ' + a.type);
 }
@@ -94,7 +94,7 @@ function record(B, K, act, v0, v1) {
   else if (act.type === 'draw' && act.from === 'deck') { pull(); K.blind[q]++; note(K, EV.BLIND, q, 9, -1, 0); if (openSlots(v0)) refill(openSlots(v0)); }
   else if (act.type === 'draw') { const c = CI[v0.faceUp[act.from]]; K.taken[q][c]++; note(K, EV.TAKE, q, c, -1, 0); refill(openSlots(v0) + 1); }
   else if (act.type === 'claim') {
-    const r = B.byId[act.route], p = act.pay, c = p.color != null ? CI[p.color] : B.routes[r].color != null ? B.routes[r].color : 0;
+    const r = B.byId[act.route], p = act.pay, c = act.paidAs != null ? act.paidAs : p.color != null ? CI[p.color] : B.routes[r].color != null ? B.routes[r].color : 0;
     K.turnOf[r] = v0.turnNo; K.paidOf[r] = [c, p.locos];
     K.paid[q][c] += p.n; K.paid[q][LOCO] += p.locos;
     note(K, EV.CLAIM, q, c, r, p.locos);
@@ -127,7 +127,8 @@ function toAction(B, v, seat, m) {
   if (m < 0) return { type: 'pass', seat };
   if (m < B.nClaim) {
     const [r, c] = B.claims[m], len = B.routes[r].len, n = Math.min(p.hand[COL[c]], len);
-    return { type: 'claim', seat, route: B.routes[r].id, pay: { color: n ? COL[c] : null, n, locos: len - n } };
+    // paidAs: its move always names a colour, also when only locomotives are paid; ours then has none
+    return { type: 'claim', seat, route: B.routes[r].id, pay: { color: n ? COL[c] : null, n, locos: len - n }, paidAs: c };
   }
   const k = m - B.nClaim;
   if (k < 5) return { type: 'draw', seat, from: k };
