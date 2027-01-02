@@ -1,11 +1,36 @@
 # DeepTTR as our top Ticket to Ride computer on the USA map: measure first
 
 ## NEXT STEP (2027-01-02)
-**State:** licence, rules, bridge and bars are written; no game has been counted yet. Next: push branch
-`deepttr-run/rehearse` once (bridge checks, control games, small screen), read its reports once, apply the stop rule.
+**State: finished, DeepTTR is clearly stronger than our Expert v2.3 at 2, 3 and 4 players.** The stop rule calls it settled
+by the small screen, so no counted run. No run is playing. About 1 of the 8 job-hours was used.
 
-Nothing goes on the site or to main from this plan. A new level and its name are Tim's.
-**Limits:** at most 6 jobs at once, 8 job-hours in total. Outside code and weights only on GitHub runners.
+1. **Tim decides** whether the site gets it on the USA map, as what level and under what name, and whether an extra
+   download of about 9 to 11 MB, only for those who pick it, is fine.
+2. If yes, a build plan of its own: convert the net on GitHub, turn `tests/deepttr-bridge.js` into page code (it keeps a
+   public record of the game, so a saved or online game must keep that record too), show the MIT notice, load the files
+   only when the level is picked, measure on a real iPhone, and play the shrunken net against Expert once before shipping.
+3. Other maps keep our Expert: DeepTTR knows only the USA map with the classic tickets.
+
+Nothing goes on the site or to main from this plan. Don't push to `deepttr-run/rehearse` or `deepttr-run/site` again: that
+starts the runs a second time. Outside code and weights only on GitHub runners.
+
+## Results (measured 2027-01-02)
+**Screen, run 53285230751, read once. Against Expert v2.3, exactly as on the site:**
+| Players | Games | DeepTTR wins | Fair share | 95% range | Wide range (decides) | Points |
+|---|---|---|---|---|---|---|
+| 2 | 200 | 85.3% | 50% | 80.4 to 90.1 | 79.3 to 91.2 | 128.6 to 101.5 |
+| 3 | 120 | 67.5% | 33.3% | 60.3 to 74.7 | 58.7 to 76.3 | 124.2 to 104.3 |
+| 4 | 120 | 51.7% | 25% | 41.4 to 61.9 | 39.2 to 64.1 | 117.2 to 103.2 |
+
+- Time a move on the runner: DeepTTR 34 to 38 ms, Expert 156 to 264 ms.
+- **Checks in the same run:** mirror 17,869 of 17,869 inputs and all 80 final scores identical (2 to 5 players), 240 of 240
+  planted mistakes noticed. Leak: 2,516 of 2,516 inputs unchanged; planted peeks caught on 2,497 (hand), 2,501 (tickets)
+  and 2,201 (next card) of 2,516. Against itself exactly the fair share. 95.0% against our frozen Hard (80 games).
+  Its own claim repeated in its own engine: 98 of 100 against its card hoarder.
+- Two earlier runs (53284337319, 53284799386) stopped at the mirror check before any screen game. It had found two bridge
+  mistakes: the ticket deck's size during the opening, and the colour named when only locomotives are paid.
+- Expert was not handicapped (laptop, 2027-01-02): called as here and as in `tests/arena.js` it chose the same move on 115 of 115.
+- NOT verified: 5 players against Expert, strength against people, the large net, its look-ahead.
 
 ## Tim's words (2027-01-02)
 "can you also spend time checking GitHub for free sources of people online that have published their "perfect versions"
@@ -72,4 +97,17 @@ wider than 95% (z = 2.39).
 - Expected cost (reasoned): about 1.5 job-hours for rehearsal and screen, 3.5 more if all three tables need the counted run.
 
 ## What the site would need
-Not measured yet. Only worth measuring if the screen passes.
+Run 53289043149 (measured 2027-01-02, GitHub runner, one thread, 400 positions from its own games):
+| | Full net | Shrunken net (8-bit) |
+|---|---|---|
+| File | 21.8 MB (18.9 MB gzipped) | 7.0 MB (5.0 MB gzipped) |
+| Same first choice as the original | 400 of 400 | 393 of 400 |
+| A move in WebKit (Safari's engine) | 66 ms | 41 ms |
+| Ready after loading | 0.8 s | 0.7 s |
+
+- Plus the program that runs it (onnxruntime-web): 14.9 MB, 3.8 MB gzipped. A smaller custom build is possible, not tried.
+- **Download with the shrunken net:** 8.8 MB if everything is sent compressed (measured sizes); about 11 MB if the host does
+  not compress the net file (reasoned). Once, then kept by the browser.
+- **iPhone:** NOT measured. Reasoned: well under half a second a move on a recent iPhone, so not laptops only. Memory was
+  not measured; reasoned at 50 to 150 MB.
+- The shrunken net's strength was not measured in games, only its choices (98.3% the same).
