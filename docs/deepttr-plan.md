@@ -86,6 +86,9 @@ moves were almost level for the net. Mirror 17,869 of 17,869 and leak 2,516 of 2
 
 A fixed piece of work in that slowed WebKit took 8 times as long as unslowed, so it was held back more than a quarter.
 
+**Full check of the final code (commit 72036b4, run 53298803034): all six groups pass.** 161 of 161 unit tests, the page
+tests at phone and laptop size, Back, offline and quit tests. Longest move slowed: WebKit 1,799 ms, Chrome 1,010 ms.
+
 **NOT verified:** a real iPhone (speed, memory, whether Safari ever closes the page), strength against people.
 
 ## Tim's words (2027-01-02)
