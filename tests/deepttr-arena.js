@@ -182,6 +182,23 @@ async function play(maps, rival, n, deals, seed, part, parts, out) {
   net.stop();
   fs.writeFileSync(out, JSON.stringify({ rival, tag: R ? R.tag : 'self', n, deals, seed, part, parts, time, rows }));
 }
+// inputs of real decisions (the network against itself at 2, 3 and 4 players), packed one after another
+async function positions(maps, games, out) {
+  const B = readMaps(maps), net = await network(), packs = [];
+  for (let g = 0; g < games; g++) {
+    let st = deal(2 + g % 3, 99000 + g);
+    const K = start(st);
+    while (st.phase !== 'over') {
+      const q = seatOf(st), v = T.view(st, q), legal = BR.legalMoves(B, v, q);
+      let m = legal.length ? legal[0] : -1;
+      if (legal.length > 1) { const o = BR.encode(B, K, v, q); packs.push(BR.pack(o)); m = BR.firstChoice(await net.logits(o), legal); }
+      st = advance(B, K, st, BR.toAction(B, v, q, m));
+    }
+  }
+  net.stop();
+  fs.writeFileSync(out, Buffer.concat(packs));
+  console.log('POSITIONS ' + packs.length);
+}
 function sum(label, z, files) {
   const P = files.map(f => JSON.parse(fs.readFileSync(f, 'utf8'))), h = P[0], rows = P.flatMap(p => p.rows);
   for (const p of P) for (const k of ['rival', 'n', 'deals', 'seed', 'parts', 'tag']) if (p[k] !== h[k]) throw new Error('parts of different matches: ' + k);
@@ -200,5 +217,6 @@ const [cmd, ...a] = process.argv.slice(2);
   else if (cmd === 'leak') leak(a[0], +a[1]);
   else if (cmd === 'play') await play(a[0], a[1], +a[2], +a[3], +a[4], +a[5], +a[6], a[7]);
   else if (cmd === 'sum') sum(a[0], +a[1], a.slice(2));
-  else throw new Error('mirror | leak | play | sum');
+  else if (cmd === 'positions') await positions(a[0], +a[1], a[2]);
+  else throw new Error('mirror | leak | play | sum | positions');
 })().catch(e => { console.error(e); process.exit(1); });

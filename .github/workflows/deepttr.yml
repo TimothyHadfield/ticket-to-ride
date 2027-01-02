@@ -1,10 +1,11 @@
 name: deepttr experiment
-# docs/deepttr-plan.md. Runs only on pushes to this branch; never touches the site. Outside code and weights are fetched
+# docs/deepttr-plan.md. Runs only on pushes to these branches; never touches the site. Outside code and weights are fetched
 # here, used here and not kept: only text reports and game scores are uploaded.
 #   deepttr-run/rehearse  checks the bridge (mirror, leak), plays the control games, then the small screen
+#   deepttr-run/site      what a web page would need: size, same moves, time per move
 on:
   push:
-    branches: ['deepttr-run/rehearse']
+    branches: ['deepttr-run/rehearse', 'deepttr-run/site']
 permissions:
   contents: read
 env:
@@ -12,6 +13,7 @@ env:
   OMP_NUM_THREADS: 1
 jobs:
   rehearse:
+    if: github.ref_name == 'deepttr-run/rehearse'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -46,6 +48,33 @@ jobs:
             node tests/deepttr-arena.js sum "control $1" 2.39 c-$1-$2-*.json
           }
           { go self 2 8; go self 4 4; go hard 2 40; } 2>&1 | tee -a report.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: report, path: report.txt, retention-days: 30 }
+
+  site:
+    if: github.ref_name == 'deepttr-run/site'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Fetch and build at one commit
+        run: |
+          bash tests/deepttr-setup.sh "$RUNNER_TEMP/ttr"
+          python -m pip install -q onnx onnxruntime onnxscript
+          mkdir "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i playwright onnxruntime-web >/dev/null
+          npx playwright install --with-deps chromium webkit >/dev/null
+      - name: Size, same moves, speed in a page
+        run: |
+          set -o pipefail
+          { node tests/deepttr-arena.js positions "$RUNNER_TEMP/ttr/data/maps/usa" 9 "$RUNNER_TEMP/positions.bin"
+            python tests/deepttr-export.py "$RUNNER_TEMP/positions.bin" "$RUNNER_TEMP/model"
+            node tests/deepttr-page.mjs "$RUNNER_TEMP/positions.bin" "$RUNNER_TEMP/model" "$RUNNER_TEMP/pw" 400; } 2>&1 | tee report.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: report, path: report.txt, retention-days: 30 }
