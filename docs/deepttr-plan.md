@@ -1,18 +1,17 @@
 # DeepTTR as our top Ticket to Ride computer on the USA map: measure first
 
 ## NEXT STEP (2027-01-02)
-**State: finished, DeepTTR is clearly stronger than our Expert v2.3 at 2, 3 and 4 players.** The stop rule calls it settled
-by the small screen, so no counted run. No run is playing. About 1 of the 8 job-hours was used.
+**State: built on branch `expert-level`, ready for the auditor and the lead's merge. Not on main, not live.** On the USA map
+with the classic tickets "Expert" plays DeepTTR's small net at 2 to 5 players; everywhere else it is v2.3 as before.
+Everything about the build is under "On the site".
 
-1. **Tim decides** whether the site gets it on the USA map, as what level and under what name, and whether an extra
-   download of about 9 to 11 MB, only for those who pick it, is fine.
-2. If yes, a build plan of its own: convert the net on GitHub, turn `tests/deepttr-bridge.js` into page code (it keeps a
-   public record of the game, so a saved or online game must keep that record too), show the MIT notice, load the files
-   only when the level is picked, measure on a real iPhone, and play the shrunken net against Expert once before shipping.
-3. Other maps keep our Expert: DeepTTR knows only the USA map with the classic tickets.
+1. The auditor reads the branch; the lead merges (app.js ?v=41, style.css ?v=30, data-version 44; `VERSION` stays 1.27).
+2. After it is live: one game on Tim's iPhone. A real iPhone could not be tested here.
+3. For Tim or the lead: Expert's rating in My stats (1830) and the setup's line "Expert beats Hard 87%" are the old
+   Expert's numbers; on this map it is now stronger.
 
-Nothing goes on the site or to main from this plan. Don't push to `deepttr-run/rehearse` or `deepttr-run/site` again: that
-starts the runs a second time. Outside code and weights only on GitHub runners.
+Don't push to `deepttr-run/shipped` again: its games are played and read. Outside code runs only on GitHub runners
+(`deepttr-build`) and in page tests.
 
 ## Results (measured 2027-01-02)
 **Screen, run 53285230751, read once. Against Expert v2.3, exactly as on the site:**
@@ -60,6 +59,34 @@ it isn't weaker. It loads only when needed; a failed load says so and never play
 **Bar for the shipped files (written before their games):** seed 911 against v2.3: 100 deals at 2 players, 40 at 3, 30 at 4,
 24 at 5. At 2, 3 and 4 the wide range (z 2.39) must lie above the fair share and the result at or above 55% / 38% / 29%.
 5 players goes on the site only if the lower end of its wide range is above 20%. Played once, read once.
+
+**Result of the shipped files (measured 2027-01-02, run 53294291784): all four tables pass, so it plays 2 to 5 players.**
+| Players | Games | Wins | Fair share | 95% range | Wide range (decides) | Points |
+|---|---|---|---|---|---|---|
+| 2 | 200 | 81.0% | 50% | 75.6 to 86.4 | 74.5 to 87.5 | 127.7 to 102.7 |
+| 3 | 120 | 57.5% | 33.3% | 48.8 to 66.2 | 46.8 to 68.2 | 120.5 to 107.0 |
+| 4 | 120 | 60.0% | 25% | 52.7 to 67.3 | 51.1 to 68.9 | 114.5 to 103.7 |
+| 5 | 120 | 58.3% | 20% | 49.5 to 67.1 | 47.6 to 69.1 | 116.8 to 96.0 |
+
+At 5 players v2.3 has no trained net and plays its older search, as on the site.
+
+**Same moves (run 53290432597, GitHub, the original through Python against the shipped files):** 7,948 of 8,012 choices
+(99.2%) in 40 games, and 2,376 of 2,392 in the 12 games kept in `tests/deepttr-games.json`. Where they differ, the two
+moves were almost level for the net. Mirror 17,869 of 17,869 and leak 2,516 of 2,516 again with the page's own code.
+
+**Size:** net.bin 5.2 MB, net.wasm 27 KB. The program holds 28.8 MB.
+
+**Time and memory (run 53293029236, GitHub, 201 moves each; "slowed" = the whole browser held to a quarter of a processor):**
+| | Middle move | Longest move | Browser memory at its peak |
+|---|---|---|---|
+| WebKit | 84 ms | 105 ms | 442 MB, 80 more than before (old Expert: 67 more) |
+| WebKit, slowed | 597 ms | **1,995 ms, just under the 2 s line** | 470 MB, 144 more (old Expert: 47 more, longest 4,009 ms) |
+| Chrome | 77 ms | 106 ms | 273 MB, 72 more |
+| Chrome, slowed | 498 ms | 991 ms | 263 MB, 63 more |
+
+A fixed piece of work in that slowed WebKit took 8 times as long as unslowed, so it was held back more than a quarter.
+
+**NOT verified:** a real iPhone (speed, memory, whether Safari ever closes the page), strength against people.
 
 ## Tim's words (2027-01-02)
 "can you also spend time checking GitHub for free sources of people online that have published their "perfect versions"
